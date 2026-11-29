@@ -28,7 +28,8 @@ async function handlePasskeyRegistration(button: HTMLButtonElement): Promise<voi
     window.location.reload();
   } catch (error) {
     if (statusBanner) {
-      statusBanner.textContent = error instanceof Error ? error.message : 'Passkey konnte nicht erstellt werden.';
+      statusBanner.textContent =
+        error instanceof Error ? error.message : 'Passkey konnte nicht erstellt werden.';
       statusBanner.hidden = false;
     }
     button.disabled = false;

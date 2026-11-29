@@ -24,4 +24,4 @@
 - Native **Sub-Issues**, **`blocked_by`-Abhängigkeiten**, Labels und Milestones pflegen.
 - Immer **feingranulare Commits** pro Teilaufgabe erstellen (keine Bulk-Commits).
 - Feature-Branches immer per Pull Request (Beschreibung auf Deutsch mit `Closes #<nr>` / `Refs #<nr>`) via `--no-ff` (`gh pr merge --merge --delete-branch`) in `develop` mergen und Issues nach Merge in `develop` sauber schließen.
-- GitHub Actions CI (`.github/workflows/ci.yml`) prüft automatisch `ClientApp` (`format:check`, `lint`, `build`) und `.NET 11` (`Domain.Tests`, `Application.Tests`; optional mit `TELERIK_NUGET_API_KEY` die volle Solution).
+- GitHub Actions CI-Vorlage ([docs/ai/ci.workflow.yml](ci.workflow.yml)): Prüft automatisch `ClientApp` (`format:check`, `lint`, `build`) und `.NET 11` (`Domain.Tests`, `Application.Tests`; optional mit `TELERIK_NUGET_API_KEY` die volle Solution). Zur Aktivierung einmalig `gh auth refresh -h github.com -s workflow` ausführen und die Datei nach `.github/workflows/ci.yml` kopieren/verschieben.

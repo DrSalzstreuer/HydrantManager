@@ -12,7 +12,9 @@ export const hydrantsApi = {
     if (status !== undefined) {
       params.status = status;
     }
-    const { data } = await httpClient.get<HydrantMapPoint[]>('/api/hydrants/map-points', { params });
+    const { data } = await httpClient.get<HydrantMapPoint[]>('/api/hydrants/map-points', {
+      params
+    });
     return data;
   },
 
@@ -22,7 +24,10 @@ export const hydrantsApi = {
   },
 
   async update(id: string, payload: UpdateHydrantPayload): Promise<HydrantDetail> {
-    const { data } = await httpClient.put<HydrantDetail>(`/api/hydrants/${encodeURIComponent(id)}`, payload);
+    const { data } = await httpClient.put<HydrantDetail>(
+      `/api/hydrants/${encodeURIComponent(id)}`,
+      payload
+    );
     return data;
   }
 };

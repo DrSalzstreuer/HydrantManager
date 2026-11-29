@@ -7,7 +7,10 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)).then(() => sw.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_URLS))
+      .then(() => sw.skipWaiting())
   );
 });
 
@@ -29,7 +32,11 @@ sw.addEventListener('fetch', (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/hubs/')) {
+  if (
+    url.origin !== sw.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/hubs/')
+  ) {
     return;
   }
 

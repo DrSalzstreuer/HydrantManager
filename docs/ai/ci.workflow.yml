@@ -1,0 +1,63 @@
+name: HydrantManager CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  clientapp:
+    name: ClientApp (Prettier, ESLint, TypeScript & Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/HydrantManager.Web/ClientApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/HydrantManager.Web/ClientApp/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+
+  dotnet-core-tests:
+    name: .NET 11 Domain & Application Tests (OSS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+      - run: dotnet restore tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj
+      - run: dotnet restore tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj
+      - run: dotnet build tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj --no-restore --configuration Release
+      - run: dotnet build tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj --no-restore --configuration Release
+      - run: dotnet test tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj --no-build --configuration Release --verbosity normal
+      - run: dotnet test tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj --no-build --configuration Release --verbosity normal
+
+  dotnet-full-solution:
+    name: .NET 11 Full Solution (inkl. Telerik UI)
+    runs-on: ubuntu-latest
+    if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+      - name: Telerik NuGet Feed konfigurieren
+        env:
+          TELERIK_KEY: ${{ secrets.TELERIK_NUGET_API_KEY }}
+        run: |
+          dotnet nuget add source https://nuget.telerik.com/v3/index.json \
+            --name Telerik \
+            --username api-key \
+            --password "$TELERIK_KEY" \
+            --store-password-in-clear-text
+      - run: dotnet restore HydrantManager.slnx
+      - run: dotnet build HydrantManager.slnx --no-restore --configuration Release
+      - run: dotnet test HydrantManager.slnx --no-build --configuration Release --verbosity normal
