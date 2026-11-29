@@ -1,0 +1,20 @@
+@use './variables' as v;
+
+@mixin hm-elevated-card {
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  box-shadow: var(--hm-shadow-sm);
+}
+
+@mixin hm-glass-surface {
+  background: var(--hm-surface-elevated);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--hm-shadow-lg);
+}
+
+@mixin hm-respond-below($max-width: v.$hm-breakpoint-mobile) {
+  @media (max-width: $max-width) {
+    @content;
+  }
+}

@@ -1,0 +1,12 @@
+.k-button,
+.k-input,
+.k-picker,
+.k-dropdownlist {
+  border-radius: var(--hm-radius-sm);
+}
+
+.k-dialog,
+.k-window {
+  border-radius: var(--hm-radius-lg);
+  box-shadow: var(--hm-shadow-lg);
+}

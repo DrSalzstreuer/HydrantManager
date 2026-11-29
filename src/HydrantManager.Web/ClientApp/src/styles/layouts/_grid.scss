@@ -1,0 +1,12 @@
+.hm-grid {
+  display: grid;
+  gap: 1rem;
+
+  &--stats {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+
+  &--2col {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+}

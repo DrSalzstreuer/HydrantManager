@@ -1,0 +1,64 @@
+@use '../abstracts' as a;
+
+.hm-card {
+  @include a.hm-elevated-card;
+  padding: 1.25rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+  &--interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--hm-shadow-md);
+    border-color: var(--hm-border-strong);
+  }
+
+  &--floating {
+    @include a.hm-glass-surface;
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  &__subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    color: var(--hm-text-muted);
+  }
+}
+
+.hm-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  &__label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--hm-text-muted);
+  }
+
+  &__value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  &__hint {
+    font-size: 0.82rem;
+    color: var(--hm-text-muted);
+  }
+}

@@ -1,0 +1,36 @@
+.hm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--hm-radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+
+  &--online {
+    background: var(--hm-status-ok-bg);
+    color: var(--hm-status-ok);
+  }
+
+  &--offline,
+  &--warn {
+    background: var(--hm-status-warn-bg);
+    color: var(--hm-status-warn);
+  }
+
+  &--defect {
+    background: var(--hm-status-defect-bg);
+    color: var(--hm-status-defect);
+  }
+
+  &--muted {
+    background: var(--hm-status-off-bg);
+    color: var(--hm-status-off);
+  }
+
+  &--brand {
+    background: var(--hm-brand-soft);
+    color: var(--hm-brand);
+  }
+}

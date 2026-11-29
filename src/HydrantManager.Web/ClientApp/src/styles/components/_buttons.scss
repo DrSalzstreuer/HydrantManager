@@ -1,0 +1,33 @@
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: var(--hm-radius-sm);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.15s ease;
+
+  &--primary {
+    background: var(--hm-brand);
+    color: #fff;
+
+    &:hover {
+      background: var(--hm-brand-dark);
+    }
+  }
+
+  &--ghost {
+    background: var(--hm-surface-muted);
+    color: var(--hm-text);
+    border-color: var(--hm-border-strong);
+
+    &:hover {
+      background: #e2e8f0;
+    }
+  }
+}
