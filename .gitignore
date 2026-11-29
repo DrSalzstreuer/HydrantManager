@@ -1,0 +1,48 @@
+## .NET / Visual Studio / Rider / VS Code
+bin/
+obj/
+out/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+## Node / Vite / Frontend
+node_modules/
+**/node_modules/
+src/HydrantManager.Web/wwwroot/dist/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+
+## Local uploads & runtime data
+src/HydrantManager.Web/wwwroot/uploads/
+*.db
+*.mdf
+*.ldf
+
+## Local configuration & secrets
+appsettings.*.local.json
+appsettings.Local.json
+.env
+.env.*
+
+## Telerik License Files (MUST NEVER be committed to a public repo)
+telerik-license.txt
+telerik-license.js
+kendo-ui-license.txt
+**/telerik-license.txt
+**/telerik-license.js
+**/kendo-ui-license.txt
+
+## OS files
+.DS_Store
+Thumbs.db
+desktop.ini
