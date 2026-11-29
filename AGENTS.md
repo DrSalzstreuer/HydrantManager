@@ -32,7 +32,7 @@ Dieses Dokument ist die zentrale **Single Source of Truth** für die Weiterentwi
   - **Keine 5. SQL-Datenbank** für Telemetrie: Hochfrequente OpenTelemetry-Spans, Metriken und Klick-/Fehler-Logs fließen per OTLP direkt an den **Grafana LGTM-Stack** (Tempo, Prometheus, Loki).
 - **Architekturstil:** Pragmatische Clean Architecture + Lightweight DDD + CQRS (`Domain` → `Application` → `Infrastructure` → `Web` & `Worker`).
   - Keine künstlichen Generic-Repository-Wrapper über EF Core; `IApplicationDbContext` wird direkt in Handlern genutzt.
-  - Queries nutzen `AsNoTracking()` und projizieren direkt auf DTOs (inkl. EF Global Query Filters für Mandanten-Isolation).
+  - Queries nutzen `AsNoTracking()` und projizieren direkt auf DTOs (inkl. EF Global Query Filters für Mandanten-Isolation). **Datensparsamkeit:** kein `.Include(...)` nur für `.Count`, keine vermeidbaren Mehrfach-Roundtrips statt eines sauberen SQL-`JOIN`/Selects; Listen/Grids als `IQueryable` direkt an `ToDataSourceResultAsync`.
   - Schreibende Operationen laufen über Domain-Entities, Value Objects, statische Factories (`Create(...)`) und Fluent Builders (`*Builder`).
 - **Verbindliche Libraries (OSS, außer Telerik UI):**
   - CQRS / Mediator: `Mediator.SourceGenerator` + `Mediator.Abstractions` (**kein** kommerzielles MediatR).
