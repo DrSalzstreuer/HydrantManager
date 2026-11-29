@@ -1,4 +1,4 @@
-@use './variables' as v;
+@use './variables' as variables;
 
 @mixin hm-elevated-card {
   background: var(--hm-surface);
@@ -13,7 +13,7 @@
   box-shadow: var(--hm-shadow-lg);
 }
 
-@mixin hm-respond-below($max-width: v.$hm-breakpoint-mobile) {
+@mixin hm-respond-below($max-width: variables.$hm-breakpoint-mobile) {
   @media (max-width: $max-width) {
     @content;
   }

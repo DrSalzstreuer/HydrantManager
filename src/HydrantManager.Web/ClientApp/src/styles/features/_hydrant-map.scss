@@ -1,4 +1,4 @@
-@use '../abstracts' as a;
+@use '../abstracts' as abstracts;
 
 .hm-map-workspace {
   position: relative;
@@ -10,7 +10,7 @@
   box-shadow: var(--hm-shadow-md);
   background: #e2e8f0;
 
-  @include a.hm-respond-below {
+  @include abstracts.hm-respond-below {
     height: calc(100vh - 150px);
     min-height: 460px;
   }
@@ -41,7 +41,7 @@
   max-height: calc(100% - 2rem);
   overflow-y: auto;
 
-  @include a.hm-respond-below {
+  @include abstracts.hm-respond-below {
     top: auto;
     bottom: 0.75rem;
     left: 0.75rem;
