@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HydrantManager.Domain/HydrantManager.Domain.csproj" />
+    <Project Path="src/HydrantManager.Application/HydrantManager.Application.csproj" />
+    <Project Path="src/HydrantManager.Infrastructure/HydrantManager.Infrastructure.csproj" />
+    <Project Path="src/HydrantManager.Web/HydrantManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj" />
+    <Project Path="tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj" />
+  </Folder>
+</Solution>
