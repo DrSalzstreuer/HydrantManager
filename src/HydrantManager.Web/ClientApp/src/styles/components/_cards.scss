@@ -1,7 +1,7 @@
-@use '../abstracts' as a;
+@use '../abstracts' as abstracts;
 
 .hm-card {
-  @include a.hm-elevated-card;
+  @include abstracts.hm-elevated-card;
   padding: 1.25rem;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 
@@ -12,7 +12,7 @@
   }
 
   &--floating {
-    @include a.hm-glass-surface;
+    @include abstracts.hm-glass-surface;
   }
 
   &__header {

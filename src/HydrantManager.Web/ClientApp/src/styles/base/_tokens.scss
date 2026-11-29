@@ -1,15 +1,15 @@
-@use '../abstracts' as a;
+@use '../abstracts' as abstracts;
 
 :root {
   // Kendo Fluent CSS custom property overrides
-  --kendo-color-primary: #{a.$hm-brand-primary};
-  --kendo-color-app-surface: #{a.$hm-surface-app};
-  --kendo-color-surface: #{a.$hm-surface-card};
+  --kendo-color-primary: #{abstracts.$hm-brand-primary};
+  --kendo-color-app-surface: #{abstracts.$hm-surface-app};
+  --kendo-color-surface: #{abstracts.$hm-surface-card};
   --kendo-font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
   // HydrantManager Design Tokens
-  --hm-bg: #{a.$hm-surface-app};
-  --hm-surface: #{a.$hm-surface-card};
+  --hm-bg: #{abstracts.$hm-surface-app};
+  --hm-surface: #{abstracts.$hm-surface-card};
   --hm-surface-elevated: rgba(255, 255, 255, 0.94);
   --hm-surface-muted: #f8fafc;
   --hm-border: rgba(15, 23, 42, 0.08);
@@ -17,8 +17,8 @@
 
   --hm-text: #0f172a;
   --hm-text-muted: #64748b;
-  --hm-brand: #{a.$hm-brand-primary};
-  --hm-brand-dark: #{a.$hm-brand-dark};
+  --hm-brand: #{abstracts.$hm-brand-primary};
+  --hm-brand-dark: #{abstracts.$hm-brand-dark};
   --hm-brand-soft: rgba(200, 30, 30, 0.1);
 
   --hm-status-ok: #16a34a;
@@ -30,10 +30,10 @@
   --hm-status-off: #64748b;
   --hm-status-off-bg: rgba(100, 116, 139, 0.14);
 
-  --hm-radius-sm: #{a.$hm-radius-sm};
-  --hm-radius-md: #{a.$hm-radius-md};
-  --hm-radius-lg: #{a.$hm-radius-lg};
-  --hm-radius-pill: #{a.$hm-radius-pill};
+  --hm-radius-sm: #{abstracts.$hm-radius-sm};
+  --hm-radius-md: #{abstracts.$hm-radius-md};
+  --hm-radius-lg: #{abstracts.$hm-radius-lg};
+  --hm-radius-pill: #{abstracts.$hm-radius-pill};
 
   --hm-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --hm-shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.09), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
