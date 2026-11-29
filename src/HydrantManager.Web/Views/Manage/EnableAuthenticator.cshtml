@@ -1,0 +1,56 @@
+@model EnableAuthenticatorViewModel
+@{
+    ViewData["Title"] = "Authenticator-App einrichten";
+}
+
+<div class="hm-manage-layout">
+    <partial name="_ManageNav" />
+
+    <section class="hm-card hm-manage-content">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title">Authenticator-App einrichten</h1>
+                <p class="hm-card__subtitle">Scanne den QR-Code oder gib den Einrichtungsschlüssel manuell ein.</p>
+            </div>
+            <a class="hm-btn hm-btn--ghost" asp-action="TwoFactor">Zurück</a>
+        </div>
+
+        <div class="hm-totp-setup">
+            <div class="hm-totp-qr-card">
+                <div id="hm-totp-qr" class="hm-totp-qr" data-authenticator-uri="@Model.AuthenticatorUri"></div>
+                <p class="hm-card__subtitle" style="margin-top: 0.65rem;">
+                    Alternativer Schlüssel:<br />
+                    <code class="hm-shared-key">@Model.SharedKey</code>
+                </p>
+            </div>
+
+            <form asp-action="EnableAuthenticator" method="post" class="hm-form-grid">
+                @Html.AntiForgeryToken()
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="hm-alert hm-alert--error">
+                        <div asp-validation-summary="All"></div>
+                    </div>
+                }
+
+                <div class="hm-field">
+                    <label asp-for="Code">Bestätigungscode aus deiner App</label>
+                    <input asp-for="Code"
+                           autocomplete="one-time-code"
+                           inputmode="numeric"
+                           placeholder="123456" />
+                    <span asp-validation-for="Code" class="hm-field-error"></span>
+                </div>
+
+                <div>
+                    <button type="submit" class="hm-btn hm-btn--primary">Code prüfen &amp; 2FA aktivieren</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <vite-script entry="src/pages/account/manage.ts" include-styles="false" />
+}

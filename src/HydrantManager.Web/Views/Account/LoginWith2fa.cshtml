@@ -1,0 +1,51 @@
+@model LoginWith2faViewModel
+@{
+    ViewData["Title"] = "Zwei-Faktor-Bestätigung";
+}
+
+<div class="hm-auth-wrap">
+    <article class="hm-card hm-card--floating hm-auth-card">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title" style="font-size: 1.3rem;">Zwei-Faktor-Authentifizierung</h1>
+                <p class="hm-card__subtitle">Gib den 6-stelligen Code aus deiner Authenticator-App ein.</p>
+            </div>
+        </div>
+
+        <form asp-action="LoginWith2fa" method="post" class="hm-form-grid">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="RememberMe" />
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="hm-alert hm-alert--error">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <div class="hm-field">
+                <label asp-for="TwoFactorCode">Authenticator-Code</label>
+                <input asp-for="TwoFactorCode"
+                       autocomplete="one-time-code"
+                       inputmode="numeric"
+                       placeholder="123456" />
+                <span asp-validation-for="TwoFactorCode" class="hm-field-error"></span>
+            </div>
+
+            <label class="hm-checkbox-row">
+                <input asp-for="RememberMachine" type="checkbox" />
+                <span>Dieses Gerät als vertrauenswürdig merken</span>
+            </label>
+
+            <button type="submit" class="hm-btn hm-btn--primary hm-btn--full">Bestätigen &amp; Anmelden</button>
+        </form>
+
+        <div class="hm-auth-footer-links">
+            <span>Kein Zugriff auf deine Authenticator-App?</span>
+            <a asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl">
+                Mit Wiederherstellungscode anmelden
+            </a>
+        </div>
+    </article>
+</div>

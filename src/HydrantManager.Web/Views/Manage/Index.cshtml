@@ -1,0 +1,65 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Mein Konto";
+}
+
+<div class="hm-manage-layout">
+    <partial name="_ManageNav" />
+
+    <section class="hm-card hm-manage-content">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title">Profil &amp; Kontaktdaten</h1>
+                <p class="hm-card__subtitle">Verwalte deinen Namen und deine Erreichbarkeit.</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            var isError = Model.StatusMessage.StartsWith("Fehler:", StringComparison.OrdinalIgnoreCase);
+            <div class="hm-alert @(isError ? "hm-alert--error" : "hm-alert--ok")" style="margin-bottom: 1rem;">
+                @Model.StatusMessage
+            </div>
+        }
+
+        <form asp-action="Index" method="post" class="hm-form-grid">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="hm-alert hm-alert--error">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <div class="hm-field">
+                <label asp-for="Email">E-Mail-Adresse (Anmeldename)</label>
+                <input asp-for="Email" readonly class="hm-input--readonly" />
+            </div>
+
+            <div class="hm-manage-two-col">
+                <div class="hm-field">
+                    <label asp-for="FirstName">Vorname</label>
+                    <input asp-for="FirstName" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="hm-field-error"></span>
+                </div>
+
+                <div class="hm-field">
+                    <label asp-for="LastName">Nachname</label>
+                    <input asp-for="LastName" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="hm-field-error"></span>
+                </div>
+            </div>
+
+            <div class="hm-field">
+                <label asp-for="PhoneNumber">Telefonnummer (optional)</label>
+                <input asp-for="PhoneNumber" autocomplete="tel" placeholder="+49 ..." />
+                <span asp-validation-for="PhoneNumber" class="hm-field-error"></span>
+            </div>
+
+            <div>
+                <button type="submit" class="hm-btn hm-btn--primary">Profil speichern</button>
+            </div>
+        </form>
+    </section>
+</div>

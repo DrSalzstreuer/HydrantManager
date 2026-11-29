@@ -1,0 +1,17 @@
+@{
+    var activeAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    string NavClass(params string[] actions) =>
+        actions.Contains(activeAction, StringComparer.OrdinalIgnoreCase)
+            ? "hm-manage-nav__link is-active"
+            : "hm-manage-nav__link";
+}
+
+<aside class="hm-card hm-manage-nav-card" aria-label="Kontoverwaltung">
+    <nav class="hm-manage-nav">
+        <a class="@NavClass("Index")" asp-action="Index">Profil</a>
+        <a class="@NavClass("Password")" asp-action="Password">Passwort</a>
+        <a class="@NavClass("TwoFactor", "EnableAuthenticator")" asp-action="TwoFactor">2FA &amp; Authenticator</a>
+        <a class="@NavClass("Passkeys")" asp-action="Passkeys">Passkeys (WebAuthn)</a>
+        <a class="@NavClass("ExternalLogins")" asp-action="ExternalLogins">Externe Konten</a>
+    </nav>
+</aside>

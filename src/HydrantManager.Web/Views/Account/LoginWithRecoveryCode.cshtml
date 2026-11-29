@@ -1,0 +1,39 @@
+@model LoginWithRecoveryCodeViewModel
+@{
+    ViewData["Title"] = "Wiederherstellungscode";
+}
+
+<div class="hm-auth-wrap">
+    <article class="hm-card hm-card--floating hm-auth-card">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title" style="font-size: 1.3rem;">Anmeldung mit Wiederherstellungscode</h1>
+                <p class="hm-card__subtitle">Jeder Wiederherstellungscode kann genau einmal verwendet werden.</p>
+            </div>
+        </div>
+
+        <form asp-action="LoginWithRecoveryCode" method="post" class="hm-form-grid">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="hm-alert hm-alert--error">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <div class="hm-field">
+                <label asp-for="RecoveryCode">Wiederherstellungscode</label>
+                <input asp-for="RecoveryCode" autocomplete="off" placeholder="XXXXX-XXXXX" />
+                <span asp-validation-for="RecoveryCode" class="hm-field-error"></span>
+            </div>
+
+            <button type="submit" class="hm-btn hm-btn--primary hm-btn--full">Anmelden</button>
+        </form>
+
+        <div class="hm-auth-footer-links">
+            <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Zurück zur Anmeldung</a>
+        </div>
+    </article>
+</div>

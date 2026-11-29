@@ -1,0 +1,75 @@
+@model PasskeysViewModel
+@{
+    ViewData["Title"] = "Passkeys (WebAuthn)";
+}
+
+<div class="hm-manage-layout">
+    <partial name="_ManageNav" />
+
+    <section class="hm-card hm-manage-content">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title">Passkeys (WebAuthn / FIDO2)</h1>
+                <p class="hm-card__subtitle">Melde dich schnell und phishing-resistent per Windows Hello, Touch ID oder Security Key an.</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            var isError = Model.StatusMessage.StartsWith("Fehler:", StringComparison.OrdinalIgnoreCase);
+            <div class="hm-alert @(isError ? "hm-alert--error" : "hm-alert--ok")" style="margin-bottom: 1rem;">
+                @Model.StatusMessage
+            </div>
+        }
+
+        <div class="hm-card hm-manage-subcard" style="margin-bottom: 1.25rem;">
+            <div class="hm-form-grid">
+                <div class="hm-field">
+                    <label for="hm-passkey-name">Bezeichnung für neuen Passkey</label>
+                    <input id="hm-passkey-name" type="text" placeholder="z. B. Arbeits-Laptop Windows Hello" maxlength="100" />
+                </div>
+
+                <div>
+                    <button type="button" id="hm-passkey-register-btn" class="hm-btn hm-btn--primary">
+                        Neuen Passkey registrieren
+                    </button>
+                </div>
+
+                <div id="hm-passkey-register-status" class="hm-alert hm-alert--error" hidden></div>
+            </div>
+        </div>
+
+        @if (Model.Passkeys.Count == 0)
+        {
+            <div class="hm-alert hm-alert--warn">
+                Es sind noch keine Passkeys für dieses Konto hinterlegt.
+            </div>
+        }
+        else
+        {
+            <div class="hm-passkey-list">
+                @foreach (var passkey in Model.Passkeys)
+                {
+                    <div class="hm-passkey-item">
+                        <div>
+                            <div class="hm-passkey-item__name">@passkey.Name</div>
+                            <div class="hm-passkey-item__meta">
+                                Erstellt am @passkey.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") Uhr
+                            </div>
+                        </div>
+
+                        <form asp-action="RemovePasskey" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="credentialIdBase64Url" value="@passkey.CredentialIdBase64Url" />
+                            <button type="submit" class="hm-btn hm-btn--danger">Entfernen</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <vite-script entry="src/pages/account/manage.ts" include-styles="false" />
+}
