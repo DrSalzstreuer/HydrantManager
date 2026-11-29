@@ -1,0 +1,169 @@
+name: HydrantManager CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Aenderungen erkennen
+    runs-on: ubuntu-latest
+    outputs:
+      clientapp: ${{ steps.filter.outputs.clientapp }}
+      domain: ${{ steps.filter.outputs.domain }}
+      application: ${{ steps.filter.outputs.application }}
+      full_solution: ${{ steps.filter.outputs.full_solution }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            clientapp:
+              - 'src/HydrantManager.Web/ClientApp/**'
+            domain:
+              - 'src/HydrantManager.Domain/**'
+              - 'tests/HydrantManager.Domain.Tests/**'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+            application:
+              - 'src/HydrantManager.Domain/**'
+              - 'src/HydrantManager.Application/**'
+              - 'tests/HydrantManager.Application.Tests/**'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+            full_solution:
+              - 'src/**'
+              - 'tests/**'
+              - 'HydrantManager.slnx'
+              - 'Directory.Build.props'
+              - 'Directory.Packages.props'
+              - 'global.json'
+
+  commit-check:
+    name: Commit-Konvention pruefen
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: PR-Commits auf deutsches Ticket-Format pruefen
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)\([a-z0-9-]+\): #[0-9]+ .+$'
+          failed=0
+          while IFS= read -r subject; do
+            case "$subject" in
+              Merge\ *|Revert\ *) continue ;;
+            esac
+            if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+              echo "::error::Ungueltiges Commit-Format: $subject"
+              failed=1
+            fi
+          done < <(git log --format=%s "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}")
+          exit $failed
+
+  clientapp:
+    name: ClientApp (Prettier, ESLint, TypeScript & Vite)
+    needs: changes
+    if: needs.changes.outputs.clientapp == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/HydrantManager.Web/ClientApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/HydrantManager.Web/ClientApp/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+
+  dotnet-domain-tests:
+    name: .NET 11 Domain Tests (OSS)
+    needs: changes
+    if: needs.changes.outputs.domain == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+      - run: dotnet restore tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj
+      - run: dotnet build tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj --no-restore --configuration Release
+      - run: dotnet test tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj --no-build --configuration Release --verbosity normal
+
+  dotnet-application-tests:
+    name: .NET 11 Application Tests (OSS)
+    needs: changes
+    if: needs.changes.outputs.application == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+      - run: dotnet restore tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj
+      - run: dotnet build tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj --no-restore --configuration Release
+      - run: dotnet test tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj --no-build --configuration Release --verbosity normal
+
+  dotnet-full-solution:
+    name: .NET 11 Full Solution (inkl. Telerik UI)
+    needs: changes
+    if: needs.changes.outputs.full_solution == 'true' && secrets.TELERIK_NUGET_API_KEY != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.100'
+      - name: Telerik NuGet Feed konfigurieren
+        env:
+          TELERIK_KEY: ${{ secrets.TELERIK_NUGET_API_KEY }}
+        run: |
+          dotnet nuget add source https://nuget.telerik.com/v3/index.json \
+            --name Telerik \
+            --username api-key \
+            --password "$TELERIK_KEY" \
+            --store-password-in-clear-text
+      - run: dotnet restore HydrantManager.slnx
+      - run: dotnet build HydrantManager.slnx --no-restore --configuration Release
+      - run: dotnet test HydrantManager.slnx --no-build --configuration Release --verbosity normal
+
+  ci-gate:
+    name: CI Gate
+    if: always()
+    needs:
+      - changes
+      - commit-check
+      - clientapp
+      - dotnet-domain-tests
+      - dotnet-application-tests
+      - dotnet-full-solution
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ergebnisse deterministisch auswerten
+        run: |
+          results="${{ needs.changes.result }} ${{ needs.commit-check.result }} ${{ needs.clientapp.result }} ${{ needs.dotnet-domain-tests.result }} ${{ needs.dotnet-application-tests.result }} ${{ needs.dotnet-full-solution.result }}"
+          echo "Job results: $results"
+          for r in $results; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "::error::Mindestens ein CI-Job ist fehlgeschlagen ($r)."
+              exit 1
+            fi
+          done
