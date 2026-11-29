@@ -1,0 +1,17 @@
+.hm-card {
+  .k-grid {
+    border-radius: var(--hm-radius-md);
+    border-color: var(--hm-border);
+    overflow: hidden;
+  }
+
+  .k-grid-header {
+    background: var(--hm-surface-muted);
+    font-weight: 600;
+  }
+
+  .k-grid-pager {
+    background: var(--hm-surface-muted);
+    border-top-color: var(--hm-border);
+  }
+}

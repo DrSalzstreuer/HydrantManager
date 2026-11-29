@@ -1,0 +1,13 @@
+.hm-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 1.25rem;
+}

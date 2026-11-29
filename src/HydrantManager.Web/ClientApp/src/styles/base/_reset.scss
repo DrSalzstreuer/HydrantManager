@@ -1,0 +1,13 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--hm-bg);
+  color: var(--hm-text);
+  font-family: var(--kendo-font-family);
+  -webkit-font-smoothing: antialiased;
+}

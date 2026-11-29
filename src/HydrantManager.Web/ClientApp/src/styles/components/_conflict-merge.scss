@@ -1,0 +1,26 @@
+.hm-conflict-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin-top: 0.5rem;
+
+  th,
+  td {
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid var(--hm-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--hm-text-muted);
+    font-weight: 600;
+  }
+}
+
+.hm-conflict-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}

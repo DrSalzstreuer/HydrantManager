@@ -1,0 +1,17 @@
+.hm-route-stops {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.45rem;
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.65rem;
+    border-radius: var(--hm-radius-sm);
+    background: var(--hm-surface-muted);
+    border: 1px solid var(--hm-border);
+  }
+}
