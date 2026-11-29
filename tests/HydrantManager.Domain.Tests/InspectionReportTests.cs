@@ -10,7 +10,8 @@ namespace HydrantManager.Domain.Tests;
 
 public sealed class InspectionReportTests
 {
-    [Fact]
+    /// <summary>Prüft, ob ein Prüfbericht nicht abgeschlossen werden kann, solange Pflichtpunkte unbeantwortet sind.</summary>
+    [Fact(DisplayName = "Verhindert Abschluss des Prüfberichts bei fehlenden Pflicht-Antworten")]
     public void Complete_Should_Fail_When_Required_Checklist_Items_Are_Missing()
     {
         var template = ChecklistTemplateBuilder.Create()
@@ -32,7 +33,8 @@ public sealed class InspectionReportTests
         result.Error.Code.ShouldBe("InspectionReport.MissingRequiredAnswers");
     }
 
-    [Fact]
+    /// <summary>Prüft Abschluss, Event-Auslösung und anschließende Behörden-Übermittlung eines Prüfberichts.</summary>
+    [Fact(DisplayName = "Schließt Prüfbericht erfolgreich ab und erzeugt InspectionCompletedEvent")]
     public void Complete_Should_Succeed_And_Raise_Event_When_Required_Items_Answered()
     {
         var template = ChecklistTemplateBuilder.Create()

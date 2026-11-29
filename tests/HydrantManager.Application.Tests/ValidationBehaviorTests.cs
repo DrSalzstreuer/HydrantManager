@@ -12,7 +12,8 @@ namespace HydrantManager.Application.Tests;
 
 public sealed class ValidationBehaviorTests
 {
-    [Fact]
+    /// <summary>Prüft, ob ungültige Commands über ValidationBehavior ein Validation-Result ohne Exception liefern.</summary>
+    [Fact(DisplayName = "Gibt bei ungültigem Command Result.Failure statt Exception zurück")]
     public async Task Invalid_Command_Should_Return_Validation_Failure_Without_Throwing()
     {
         var services = new ServiceCollection();

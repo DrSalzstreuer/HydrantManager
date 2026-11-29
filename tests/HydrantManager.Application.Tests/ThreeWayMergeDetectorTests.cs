@@ -6,7 +6,8 @@ namespace HydrantManager.Application.Tests;
 
 public sealed class ThreeWayMergeDetectorTests
 {
-    [Fact]
+    /// <summary>Prüft, ob der Client-Wert übernommen wird, wenn nur der Client geändert hat.</summary>
+    [Fact(DisplayName = "Übernimmt Client-Wert, wenn nur der Client das Feld geändert hat")]
     public void Resolve_Should_Take_Client_Value_When_Only_Client_Changed()
     {
         var resolution = ThreeWayMergeDetector.Resolve(
@@ -16,7 +17,8 @@ public sealed class ThreeWayMergeDetectorTests
         resolution.ResolvedValue.ShouldBe("Neu");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob der aktuelle Datenbank-Wert erhalten bleibt, wenn nur die Datenbank geändert wurde.</summary>
+    [Fact(DisplayName = "Behält DB-Wert bei, wenn nur ein anderer Benutzer in der DB geändert hat")]
     public void Resolve_Should_Keep_Database_Value_When_Only_Database_Changed()
     {
         var resolution = ThreeWayMergeDetector.Resolve(
@@ -26,7 +28,8 @@ public sealed class ThreeWayMergeDetectorTests
         resolution.ResolvedValue.ShouldBe("DbNeu");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob bei unterschiedlichen Änderungen beider Seiten ein Feld-Konflikt gemeldet wird.</summary>
+    [Fact(DisplayName = "Erzeugt FieldConflict, wenn Client und DB dasselbe Feld abweichend ändern")]
     public void Resolve_Should_Return_Conflict_When_Both_Changed_Differently()
     {
         var resolution = ThreeWayMergeDetector.Resolve(
@@ -39,7 +42,8 @@ public sealed class ThreeWayMergeDetectorTests
         conflict.CurrentDatabaseValue.ShouldBe("DbNeu");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob identische gleichzeitige Änderungen beider Seiten konfliktfrei aufgelöst werden.</summary>
+    [Fact(DisplayName = "Löst identische parallele Änderungen beider Seiten ohne Konflikt auf")]
     public void Resolve_Should_Not_Conflict_When_Both_Changed_To_Same_Value()
     {
         var resolution = ThreeWayMergeDetector.Resolve(

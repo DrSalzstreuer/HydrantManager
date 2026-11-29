@@ -35,7 +35,8 @@ public sealed class HydrantCommandHandlerTests
             .SetValue(hydrant, rowVersion);
     }
 
-    [Fact]
+    /// <summary>Prüft, ob CreateHydrantCommand einen neuen Hydranten speichert und Duplikate ablehnt.</summary>
+    [Fact(DisplayName = "Speichert neuen Hydranten und lehnt doppelte Hydrantennummern ab")]
     public async Task CreateHydrant_Should_Persist_And_Reject_Duplicates()
     {
         await using var provider = CreateProvider();
@@ -64,7 +65,8 @@ public sealed class HydrantCommandHandlerTests
         duplicate.Error.Code.ShouldBe("Hydrant.DuplicateNumber");
     }
 
-    [Fact]
+    /// <summary>Prüft automatischen 3-Wege-Merge bei nicht-überlappenden Feldänderungen trotz älterer RowVersion.</summary>
+    [Fact(DisplayName = "Führt getrennte Feldänderungen automatisch per 3-Wege-Merge zusammen")]
     public async Task UpdateHydrant_Should_AutoMerge_NonConflicting_Field_Changes()
     {
         await using var provider = CreateProvider();
@@ -124,7 +126,8 @@ public sealed class HydrantCommandHandlerTests
         updateResult.Value.Notes.ShouldBe("DB-Notiz von User A");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob derselbe geänderte Wert zu einem echten ConcurrencyConflict mit Details führt.</summary>
+    [Fact(DisplayName = "Meldet ConcurrencyConflict, wenn zwei Benutzer dasselbe Feld unterschiedlich ändern")]
     public async Task UpdateHydrant_Should_Return_ConcurrencyConflict_When_Same_Field_Changed()
     {
         await using var provider = CreateProvider();
