@@ -9,15 +9,15 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace HydrantManager.Infrastructure.Persistence.Migrations.Identity;
+namespace HydrantManager.Infrastructure.Persistence.Migrations.Heimdall;
 
-[DbContext(typeof(IdentityAppDbContext))]
-partial class IdentityAppDbContextModelSnapshot : ModelSnapshot
+[DbContext(typeof(HeimdallDbContext))]
+partial class HeimdallDbContextModelSnapshot : ModelSnapshot
 {
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129174219_InitialIdentity";
+    public override string LastMigrationId => "20261129220654_InitialHeimdall";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {

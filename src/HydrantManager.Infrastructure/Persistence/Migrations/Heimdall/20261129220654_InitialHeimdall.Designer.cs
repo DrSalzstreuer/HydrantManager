@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace HydrantManager.Infrastructure.Persistence.Migrations.Identity;
+namespace HydrantManager.Infrastructure.Persistence.Migrations.Heimdall;
 
-[DbContext(typeof(IdentityAppDbContext))]
-[Migration("20261129174219_InitialIdentity")]
-partial class _20261129174219_InitialIdentity
+[DbContext(typeof(HeimdallDbContext))]
+[Migration("20261129220654_InitialHeimdall")]
+partial class _20261129220654_InitialHeimdall
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

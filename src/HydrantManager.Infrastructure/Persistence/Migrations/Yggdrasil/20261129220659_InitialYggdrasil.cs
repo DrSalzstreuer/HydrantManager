@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace HydrantManager.Infrastructure.Persistence.Migrations.Hydrants;
+namespace HydrantManager.Infrastructure.Persistence.Migrations.Yggdrasil;
 
 /// <inheritdoc />
-public partial class _20261129174225_InitialHydrants : Migration
+public partial class _20261129220659_InitialYggdrasil : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

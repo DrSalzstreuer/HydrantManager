@@ -68,16 +68,28 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
 
-    var identityDbContext = scope.ServiceProvider.GetRequiredService<IdentityAppDbContext>();
-    if ((await identityDbContext.Database.GetPendingMigrationsAsync()).Any())
+    var heimdallDbContext = scope.ServiceProvider.GetRequiredService<HeimdallDbContext>();
+    if ((await heimdallDbContext.Database.GetPendingMigrationsAsync()).Any())
     {
-        await identityDbContext.Database.MigrateAsync();
+        await heimdallDbContext.Database.MigrateAsync();
     }
 
-    var hydrantDbContext = scope.ServiceProvider.GetRequiredService<HydrantDbContext>();
-    if ((await hydrantDbContext.Database.GetPendingMigrationsAsync()).Any())
+    var yggdrasilDbContext = scope.ServiceProvider.GetRequiredService<YggdrasilDbContext>();
+    if ((await yggdrasilDbContext.Database.GetPendingMigrationsAsync()).Any())
     {
-        await hydrantDbContext.Database.MigrateAsync();
+        await yggdrasilDbContext.Database.MigrateAsync();
+    }
+
+    var muninDbContext = scope.ServiceProvider.GetRequiredService<MuninDbContext>();
+    if ((await muninDbContext.Database.GetPendingMigrationsAsync()).Any())
+    {
+        await muninDbContext.Database.MigrateAsync();
+    }
+
+    var huginDbContext = scope.ServiceProvider.GetRequiredService<HuginDbContext>();
+    if ((await huginDbContext.Database.GetPendingMigrationsAsync()).Any())
+    {
+        await huginDbContext.Database.MigrateAsync();
     }
 
     await IdentitySeeder.SeedAsync(app.Services, seedDemoData: true);

@@ -15,11 +15,19 @@ namespace HydrantManager.Infrastructure.Tests.Fixtures;
 public sealed class SqlServerTestDatabaseFixture : IAsyncLifetime
 {
     private const string ThrowawayPrefix = "HydrantManager_Test_";
-    private readonly string _databaseName = $"{ThrowawayPrefix}{Guid.NewGuid():N}"[..32];
+    private readonly string _runId = Guid.NewGuid().ToString("N")[..12];
     private MsSqlContainer? _container;
     private ServiceProvider? _identityServiceProvider;
 
-    public string ConnectionString { get; private set; } = string.Empty;
+    public string HeimdallDatabaseName => $"{ThrowawayPrefix}{_runId}_Heimdall";
+    public string YggdrasilDatabaseName => $"{ThrowawayPrefix}{_runId}_Yggdrasil";
+    public string MuninDatabaseName => $"{ThrowawayPrefix}{_runId}_Munin";
+    public string HuginDatabaseName => $"{ThrowawayPrefix}{_runId}_Hugin";
+
+    public string HeimdallConnectionString { get; private set; } = string.Empty;
+    public string YggdrasilConnectionString { get; private set; } = string.Empty;
+    public string MuninConnectionString { get; private set; } = string.Empty;
+    public string HuginConnectionString { get; private set; } = string.Empty;
 
     public async Task InitializeAsync()
     {
@@ -39,31 +47,39 @@ public sealed class SqlServerTestDatabaseFixture : IAsyncLifetime
         {
             _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
             await _container.StartAsync();
-            var builder = new SqlConnectionStringBuilder(_container.GetConnectionString())
-            {
-                InitialCatalog = _databaseName
-            };
-            ConnectionString = builder.ConnectionString;
+            var baseConnection = _container.GetConnectionString();
+            HeimdallConnectionString = BuildConnection(baseConnection, HeimdallDatabaseName);
+            YggdrasilConnectionString = BuildConnection(baseConnection, YggdrasilDatabaseName);
+            MuninConnectionString = BuildConnection(baseConnection, MuninDatabaseName);
+            HuginConnectionString = BuildConnection(baseConnection, HuginDatabaseName);
         }
         else
         {
-            ConnectionString =
-                $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+            HeimdallConnectionString = BuildLocalDbConnection(HeimdallDatabaseName);
+            YggdrasilConnectionString = BuildLocalDbConnection(YggdrasilDatabaseName);
+            MuninConnectionString = BuildLocalDbConnection(MuninDatabaseName);
+            HuginConnectionString = BuildLocalDbConnection(HuginDatabaseName);
         }
 
-        await using var identityContext = CreateIdentityDbContext();
-        await identityContext.Database.MigrateAsync();
+        await using var heimdall = CreateHeimdallDbContext();
+        await heimdall.Database.MigrateAsync();
 
-        await using var hydrantContext = CreateHydrantDbContext();
-        await hydrantContext.Database.MigrateAsync();
+        await using var yggdrasil = CreateYggdrasilDbContext();
+        await yggdrasil.Database.MigrateAsync();
+
+        await using var munin = CreateMuninDbContext();
+        await munin.Database.MigrateAsync();
+
+        await using var hugin = CreateHuginDbContext();
+        await hugin.Database.MigrateAsync();
     }
 
-    public IdentityAppDbContext CreateIdentityDbContext()
+    public HeimdallDbContext CreateHeimdallDbContext()
     {
-        var builder = new DbContextOptionsBuilder<IdentityAppDbContext>()
-            .UseSqlServer(ConnectionString, sql =>
+        var builder = new DbContextOptionsBuilder<HeimdallDbContext>()
+            .UseSqlServer(HeimdallConnectionString, sql =>
             {
-                sql.MigrationsAssembly(typeof(IdentityAppDbContext).Assembly.FullName);
+                sql.MigrationsAssembly(typeof(HeimdallDbContext).Assembly.FullName);
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Identity);
             });
 
@@ -72,10 +88,10 @@ public sealed class SqlServerTestDatabaseFixture : IAsyncLifetime
             builder.UseApplicationServiceProvider(_identityServiceProvider);
         }
 
-        return new IdentityAppDbContext(builder.Options);
+        return new HeimdallDbContext(builder.Options);
     }
 
-    public HydrantDbContext CreateHydrantDbContext(string actorName = "integration-test")
+    public YggdrasilDbContext CreateYggdrasilDbContext(string actorName = "integration-test")
     {
         var currentUser = Substitute.For<ICurrentUserService>();
         currentUser.IsAuthenticated.Returns(true);
@@ -85,15 +101,41 @@ public sealed class SqlServerTestDatabaseFixture : IAsyncLifetime
         dateTimeProvider.UtcNow.Returns(_ => DateTimeOffset.UtcNow);
         dateTimeProvider.TodayUtc.Returns(_ => DateOnly.FromDateTime(DateTime.UtcNow));
 
-        var options = new DbContextOptionsBuilder<HydrantDbContext>()
-            .UseSqlServer(ConnectionString, sql =>
+        var options = new DbContextOptionsBuilder<YggdrasilDbContext>()
+            .UseSqlServer(YggdrasilConnectionString, sql =>
             {
-                sql.MigrationsAssembly(typeof(HydrantDbContext).Assembly.FullName);
+                sql.MigrationsAssembly(typeof(YggdrasilDbContext).Assembly.FullName);
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Hydrants);
             })
             .Options;
 
-        return new HydrantDbContext(options, currentUser, dateTimeProvider);
+        return new YggdrasilDbContext(options, currentUser, dateTimeProvider);
+    }
+
+    public MuninDbContext CreateMuninDbContext()
+    {
+        var options = new DbContextOptionsBuilder<MuninDbContext>()
+            .UseSqlServer(MuninConnectionString, sql =>
+            {
+                sql.MigrationsAssembly(typeof(MuninDbContext).Assembly.FullName);
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Audit);
+            })
+            .Options;
+
+        return new MuninDbContext(options);
+    }
+
+    public HuginDbContext CreateHuginDbContext()
+    {
+        var options = new DbContextOptionsBuilder<HuginDbContext>()
+            .UseSqlServer(HuginConnectionString, sql =>
+            {
+                sql.MigrationsAssembly(typeof(HuginDbContext).Assembly.FullName);
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Jobs);
+            })
+            .Options;
+
+        return new HuginDbContext(options);
     }
 
     public async Task DisposeAsync()
@@ -109,16 +151,31 @@ public sealed class SqlServerTestDatabaseFixture : IAsyncLifetime
             return;
         }
 
-        if (!_databaseName.StartsWith(ThrowawayPrefix, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"Refusing to drop non-test database '{_databaseName}'.");
-        }
+        await DropLocalDbDatabaseAsync(HeimdallDatabaseName);
+        await DropLocalDbDatabaseAsync(YggdrasilDatabaseName);
+        await DropLocalDbDatabaseAsync(MuninDatabaseName);
+        await DropLocalDbDatabaseAsync(HuginDatabaseName);
+    }
 
-        await DropLocalDbDatabaseAsync(_databaseName);
+    private static string BuildLocalDbConnection(string databaseName) =>
+        $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+
+    private static string BuildConnection(string baseConnectionString, string databaseName)
+    {
+        var builder = new SqlConnectionStringBuilder(baseConnectionString)
+        {
+            InitialCatalog = databaseName
+        };
+        return builder.ConnectionString;
     }
 
     private static async Task DropLocalDbDatabaseAsync(string databaseName)
     {
+        if (!databaseName.StartsWith(ThrowawayPrefix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Refusing to drop non-test database '{databaseName}'.");
+        }
+
         await using var connection = new SqlConnection(
             "Server=(localdb)\\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True");
         await connection.OpenAsync();

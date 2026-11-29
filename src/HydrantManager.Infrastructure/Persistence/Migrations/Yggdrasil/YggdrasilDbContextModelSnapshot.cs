@@ -5,19 +5,21 @@ using HydrantManager.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace HydrantManager.Infrastructure.Persistence.Migrations.Hydrants;
+namespace HydrantManager.Infrastructure.Persistence.Migrations.Yggdrasil;
 
-[DbContext(typeof(HydrantDbContext))]
-[Migration("20261129174225_InitialHydrants")]
-partial class _20261129174225_InitialHydrants
+[DbContext(typeof(YggdrasilDbContext))]
+partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
 {
-    /// <inheritdoc />
-    protected override void BuildTargetModel(ModelBuilder modelBuilder)
+    // If you encounter a merge conflict in the line below, it means you need to
+    // discard one of the migration branches and recreate its migrations on top of
+    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
+    public override string LastMigrationId => "20261129220659_InitialYggdrasil";
+
+    protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder

@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HydrantManager.Infrastructure.Persistence;
 
-public sealed class HydrantDbContext(
-    DbContextOptions<HydrantDbContext> options,
+public sealed class YggdrasilDbContext(
+    DbContextOptions<YggdrasilDbContext> options,
     ICurrentUserService currentUserService,
     IDateTimeProvider dateTimeProvider)
     : DbContext(options), IApplicationDbContext
@@ -26,7 +26,12 @@ public sealed class HydrantDbContext(
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema(DatabaseSchemas.Hydrants);
-        builder.ApplyConfigurationsFromAssembly(typeof(HydrantDbContext).Assembly);
+        builder.ApplyConfigurationsFromAssembly(
+            typeof(YggdrasilDbContext).Assembly,
+            type => string.Equals(
+                type.Namespace,
+                "HydrantManager.Infrastructure.Persistence.Configurations",
+                StringComparison.Ordinal));
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

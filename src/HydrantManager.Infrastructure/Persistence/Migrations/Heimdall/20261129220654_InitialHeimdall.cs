@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace HydrantManager.Infrastructure.Persistence.Migrations.Identity;
+namespace HydrantManager.Infrastructure.Persistence.Migrations.Heimdall;
 
 /// <inheritdoc />
-public partial class _20261129174219_InitialIdentity : Migration
+public partial class _20261129220654_InitialHeimdall : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
