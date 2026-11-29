@@ -1,0 +1,18 @@
+{
+  "name": "HydrantManager",
+  "short_name": "Hydranten",
+  "description": "Hydrantenkarte, Wartungsrouten und Prüfprotokolle für den Hydrantendienst",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#c81e1e",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "/icons/hydrant-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
