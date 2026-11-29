@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HydrantManager.Domain</RootNamespace>
+    <AssemblyName>HydrantManager.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>
