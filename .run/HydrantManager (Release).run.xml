@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HydrantManager (Release)" type="LaunchSettings" factoryName=".NET Launch Settings Profile">
+    <option name="LAUNCH_PROFILE_TFM" value="net11.0" />
+    <option name="LAUNCH_PROFILE_NAME" value="HydrantManager (Release)" />
+    <option name="USE_EXTERNAL_CONSOLE" value="0" />
+    <option name="USE_MONO" value="0" />
+    <option name="RUNTIME_ARGUMENTS" value="" />
+    <option name="PROJECT_PATH" value="$PROJECT_DIR$/src/HydrantManager.Web/HydrantManager.Web.csproj" />
+    <option name="PROJECT_WORKING_DIRECTORY" value="$PROJECT_DIR$/src/HydrantManager.Web" />
+    <option name="INCLUDE_GENERATED_PROGRAM_DATABASE" value="1" />
+    <method v="2">
+      <option name="Build" />
+    </method>
+  </configuration>
+</component>

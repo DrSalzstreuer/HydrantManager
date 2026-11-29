@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HydrantManager Full Dev" type="CompoundRunConfigurationType">
+    <toRun name="ClientApp Watch (Vite)" type="js.build_tools.npm" />
+    <toRun name="HydrantManager (HTTPS Debug)" type="LaunchSettings" />
+    <method v="2" />
+  </configuration>
+</component>
