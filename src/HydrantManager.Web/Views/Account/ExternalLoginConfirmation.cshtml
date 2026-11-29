@@ -1,0 +1,51 @@
+@model ExternalLoginConfirmationViewModel
+@{
+    ViewData["Title"] = "Externes Konto abschließen";
+}
+
+<div class="hm-auth-wrap">
+    <article class="hm-card hm-card--floating hm-auth-card">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title" style="font-size: 1.3rem;">Mit @Model.ProviderDisplayName registrieren</h1>
+                <p class="hm-card__subtitle">
+                    Du hast dich erfolgreich über <strong>@Model.ProviderDisplayName</strong> authentifiziert.
+                    Bestätige bitte deine Kontodaten, um dein HydrantManager-Konto anzulegen.
+                </p>
+            </div>
+        </div>
+
+        <form asp-action="ExternalLoginConfirmation" method="post" class="hm-form-grid">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ProviderDisplayName" />
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="hm-alert hm-alert--error">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <div class="hm-field">
+                <label asp-for="Email">E-Mail-Adresse</label>
+                <input asp-for="Email" autocomplete="email" />
+                <span asp-validation-for="Email" class="hm-field-error"></span>
+            </div>
+
+            <div class="hm-field">
+                <label asp-for="FirstName">Vorname</label>
+                <input asp-for="FirstName" autocomplete="given-name" />
+                <span asp-validation-for="FirstName" class="hm-field-error"></span>
+            </div>
+
+            <div class="hm-field">
+                <label asp-for="LastName">Nachname</label>
+                <input asp-for="LastName" autocomplete="family-name" />
+                <span asp-validation-for="LastName" class="hm-field-error"></span>
+            </div>
+
+            <button type="submit" class="hm-btn hm-btn--primary hm-btn--full">Konto erstellen &amp; anmelden</button>
+        </form>
+    </article>
+</div>

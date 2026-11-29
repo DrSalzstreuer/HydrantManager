@@ -1,0 +1,96 @@
+@model TwoFactorOverviewViewModel
+@{
+    ViewData["Title"] = "Zwei-Faktor-Authentifizierung";
+}
+
+<div class="hm-manage-layout">
+    <partial name="_ManageNav" />
+
+    <section class="hm-card hm-manage-content">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title">Zwei-Faktor-Authentifizierung (TOTP)</h1>
+                <p class="hm-card__subtitle">Schütze dein Konto zusätzlich mit einer Authenticator-App und Einmal-Codes.</p>
+            </div>
+            <span class="hm-pill @(Model.Is2faEnabled ? "hm-pill--online" : "hm-pill--muted")">
+                @(Model.Is2faEnabled ? "Aktiv" : "Inaktiv")
+            </span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            var isError = Model.StatusMessage.StartsWith("Fehler:", StringComparison.OrdinalIgnoreCase);
+            <div class="hm-alert @(isError ? "hm-alert--error" : "hm-alert--ok")" style="margin-bottom: 1rem;">
+                @Model.StatusMessage
+            </div>
+        }
+
+        @if (Model.GeneratedRecoveryCodes.Count > 0)
+        {
+            <div class="hm-alert hm-alert--warn" style="margin-bottom: 1rem;">
+                <strong>Bitte sicher speichern!</strong> Diese Wiederherstellungscodes werden nur einmal angezeigt:
+                <div class="hm-recovery-grid">
+                    @foreach (var code in Model.GeneratedRecoveryCodes)
+                    {
+                        <code class="hm-recovery-code">@code</code>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="hm-manage-status-box">
+            @if (Model.Is2faEnabled)
+            {
+                <p>
+                    Deine Zwei-Faktor-Authentifizierung ist aktiv.
+                    Verfügbare Wiederherstellungscodes: <strong>@Model.RecoveryCodesLeft</strong>.
+                </p>
+
+                @if (Model.RecoveryCodesLeft <= 3)
+                {
+                    <div class="hm-alert hm-alert--warn" style="margin-top: 0.75rem;">
+                        Du hast nur noch wenige Wiederherstellungscodes übrig. Erzeuge rechtzeitig neue Codes.
+                    </div>
+                }
+            }
+            else
+            {
+                <p>
+                    Aktuell ist keine Authenticator-App aktiv. Richte eine TOTP-App (z. B. Microsoft Authenticator,
+                    Google Authenticator, 1Password oder Bitwarden) ein.
+                </p>
+            }
+        </div>
+
+        <div class="hm-manage-action-row">
+            @if (!Model.HasAuthenticator)
+            {
+                <a class="hm-btn hm-btn--primary" asp-action="EnableAuthenticator">Authenticator-App einrichten</a>
+            }
+            else
+            {
+                <a class="hm-btn hm-btn--primary" asp-action="EnableAuthenticator">
+                    @(Model.Is2faEnabled ? "Authenticator neu koppeln" : "Authenticator aktivieren")
+                </a>
+
+                @if (Model.Is2faEnabled)
+                {
+                    <form asp-action="GenerateRecoveryCodes" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="hm-btn hm-btn--ghost">Neue Wiederherstellungscodes erzeugen</button>
+                    </form>
+
+                    <form asp-action="Disable2fa" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="hm-btn hm-btn--danger">2FA deaktivieren</button>
+                    </form>
+                }
+
+                <form asp-action="ResetAuthenticator" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="hm-btn hm-btn--ghost">Schlüssel zurücksetzen</button>
+                </form>
+            }
+        </div>
+    </section>
+</div>

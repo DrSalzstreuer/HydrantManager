@@ -1,0 +1,81 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Anmelden";
+}
+
+<div class="hm-auth-wrap">
+    <article class="hm-card hm-card--floating hm-auth-card">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title" style="font-size: 1.35rem;">Anmeldung am HydrantManager</h1>
+                <p class="hm-card__subtitle">Melde dich mit E-Mail, Passkey oder einem verknüpften Konto an.</p>
+            </div>
+        </div>
+
+        <form asp-action="Login" method="post" class="hm-form-grid">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="hm-alert hm-alert--error">
+                    <div asp-validation-summary="All"></div>
+                </div>
+            }
+
+            <div class="hm-field">
+                <label asp-for="Email">E-Mail-Adresse</label>
+                <input asp-for="Email" autocomplete="username webauthn" placeholder="admin@hydrantmanager.local" />
+                <span asp-validation-for="Email" class="hm-field-error"></span>
+            </div>
+
+            <div class="hm-field">
+                <label asp-for="Password">Passwort</label>
+                <input asp-for="Password" type="password" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="hm-field-error"></span>
+            </div>
+
+            <label class="hm-checkbox-row">
+                <input asp-for="RememberMe" type="checkbox" />
+                <span>Angemeldet bleiben</span>
+            </label>
+
+            <button type="submit" class="hm-btn hm-btn--primary hm-btn--full">Mit Passwort anmelden</button>
+        </form>
+
+        <div class="hm-auth-divider"><span>oder passwortlos</span></div>
+
+        <div class="hm-auth-actions">
+            <button type="button"
+                    id="hm-passkey-login-btn"
+                    class="hm-btn hm-btn--ghost hm-btn--full"
+                    data-return-url="@(Model.ReturnUrl ?? "/")">
+                Mit Passkey anmelden
+            </button>
+            <div id="hm-passkey-status" class="hm-alert hm-alert--error" hidden></div>
+        </div>
+
+        @if (Model.ExternalLogins.Count > 0)
+        {
+            <div class="hm-auth-divider"><span>externe Konten</span></div>
+
+            <form asp-action="ExternalLogin" method="post" class="hm-auth-actions">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                @foreach (var provider in Model.ExternalLogins)
+                {
+                    <button type="submit"
+                            name="provider"
+                            value="@provider.Name"
+                            class="hm-btn hm-btn--ghost hm-btn--full hm-btn--oauth">
+                        Mit @provider.DisplayName fortfahren
+                    </button>
+                }
+            </form>
+        }
+    </article>
+</div>
+
+@section Scripts {
+    <vite-script entry="src/pages/account/login.ts" include-styles="false" />
+}

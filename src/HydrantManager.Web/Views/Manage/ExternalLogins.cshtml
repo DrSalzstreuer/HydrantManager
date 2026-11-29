@@ -1,0 +1,75 @@
+@model ExternalLoginsViewModel
+@{
+    ViewData["Title"] = "Externe Konten";
+}
+
+<div class="hm-manage-layout">
+    <partial name="_ManageNav" />
+
+    <section class="hm-card hm-manage-content">
+        <div class="hm-card__header">
+            <div>
+                <h1 class="hm-card__title">Verknüpfte externe Anmeldungen</h1>
+                <p class="hm-card__subtitle">Verknüpfe dein HydrantManager-Konto mit Google oder Microsoft.</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            var isError = Model.StatusMessage.StartsWith("Fehler:", StringComparison.OrdinalIgnoreCase);
+            <div class="hm-alert @(isError ? "hm-alert--error" : "hm-alert--ok")" style="margin-bottom: 1rem;">
+                @Model.StatusMessage
+            </div>
+        }
+
+        @if (Model.CurrentLogins.Count > 0)
+        {
+            <div class="hm-passkey-list" style="margin-bottom: 1.25rem;">
+                @foreach (var login in Model.CurrentLogins)
+                {
+                    <div class="hm-passkey-item">
+                        <div>
+                            <div class="hm-passkey-item__name">@(login.ProviderDisplayName ?? login.LoginProvider)</div>
+                            <div class="hm-passkey-item__meta">Verknüpftes externes Konto</div>
+                        </div>
+
+                        @if (Model.ShowRemoveButton)
+                        {
+                            <form asp-action="RemoveLogin" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="loginProvider" value="@login.LoginProvider" />
+                                <input type="hidden" name="providerKey" value="@login.ProviderKey" />
+                                <button type="submit" class="hm-btn hm-btn--danger">Trennen</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.OtherLogins.Count > 0)
+        {
+            <h2 style="font-size: 1rem; margin-bottom: 0.75rem;">Weiteren Anbieter verknüpfen</h2>
+            <form asp-action="LinkLogin" method="post" class="hm-manage-action-row">
+                @Html.AntiForgeryToken()
+                @foreach (var provider in Model.OtherLogins)
+                {
+                    <button type="submit"
+                            name="provider"
+                            value="@provider.Name"
+                            class="hm-btn hm-btn--ghost hm-btn--oauth">
+                        @provider.DisplayName verknüpfen
+                    </button>
+                }
+            </form>
+        }
+        else if (Model.CurrentLogins.Count == 0)
+        {
+            <div class="hm-alert hm-alert--warn">
+                Aktuell sind keine externen OAuth-Anbieter (Google / Microsoft) konfiguriert. Hinterlege
+                <code>Authentication:Google</code> oder <code>Authentication:Microsoft</code> in
+                <code>dotnet user-secrets</code>, um OAuth-Logins zu aktivieren.
+            </div>
+        }
+    </section>
+</div>
