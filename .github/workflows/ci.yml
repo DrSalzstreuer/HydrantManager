@@ -125,14 +125,17 @@ jobs:
   dotnet-full-solution:
     name: .NET 11 Full Solution (inkl. Telerik UI)
     needs: changes
-    if: needs.changes.outputs.full_solution == 'true' && secrets.TELERIK_NUGET_API_KEY != ''
+    if: needs.changes.outputs.full_solution == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
       - uses: actions/setup-dotnet@v4
+        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
         with:
           dotnet-version: '11.0.100'
       - name: Telerik NuGet Feed konfigurieren
+        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
         env:
           TELERIK_KEY: ${{ secrets.TELERIK_NUGET_API_KEY }}
         run: |
@@ -141,9 +144,12 @@ jobs:
             --username api-key \
             --password "$TELERIK_KEY" \
             --store-password-in-clear-text
-      - run: dotnet restore HydrantManager.slnx
-      - run: dotnet build HydrantManager.slnx --no-restore --configuration Release
-      - run: dotnet test HydrantManager.slnx --no-build --configuration Release --verbosity normal
+      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+        run: dotnet restore HydrantManager.slnx
+      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+        run: dotnet build HydrantManager.slnx --no-restore --configuration Release
+      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+        run: dotnet test HydrantManager.slnx --no-build --configuration Release --verbosity normal
 
   ci-gate:
     name: CI Gate
