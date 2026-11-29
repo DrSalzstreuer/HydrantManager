@@ -12,27 +12,37 @@ namespace HydrantManager.Web.Tests.Fixtures;
 public sealed class HydrantManagerWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string ThrowawayPrefix = "HydrantManager_Test_";
-    private readonly string _databaseName = $"{ThrowawayPrefix}{Guid.NewGuid():N}"[..32];
+    private readonly string _runId = Guid.NewGuid().ToString("N")[..12];
 
-    public string ConnectionString =>
-        $"Server=(localdb)\\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+    public string HeimdallDatabaseName => $"{ThrowawayPrefix}{_runId}_Heimdall";
+    public string YggdrasilDatabaseName => $"{ThrowawayPrefix}{_runId}_Yggdrasil";
+    public string MuninDatabaseName => $"{ThrowawayPrefix}{_runId}_Munin";
+    public string HuginDatabaseName => $"{ThrowawayPrefix}{_runId}_Hugin";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
-        builder.UseSetting("ConnectionStrings:IdentityConnection", ConnectionString);
+        builder.UseSetting("ConnectionStrings:HeimdallConnection", BuildLocalDbConnection(HeimdallDatabaseName));
+        builder.UseSetting("ConnectionStrings:YggdrasilConnection", BuildLocalDbConnection(YggdrasilDatabaseName));
+        builder.UseSetting("ConnectionStrings:MuninConnection", BuildLocalDbConnection(MuninDatabaseName));
+        builder.UseSetting("ConnectionStrings:HuginConnection", BuildLocalDbConnection(HuginDatabaseName));
     }
 
     public async Task InitializeAsync()
     {
         using var scope = Services.CreateScope();
 
-        var identityDb = scope.ServiceProvider.GetRequiredService<IdentityAppDbContext>();
-        await identityDb.Database.MigrateAsync();
+        var heimdallDb = scope.ServiceProvider.GetRequiredService<HeimdallDbContext>();
+        await heimdallDb.Database.MigrateAsync();
 
-        var hydrantDb = scope.ServiceProvider.GetRequiredService<HydrantDbContext>();
-        await hydrantDb.Database.MigrateAsync();
+        var yggdrasilDb = scope.ServiceProvider.GetRequiredService<YggdrasilDbContext>();
+        await yggdrasilDb.Database.MigrateAsync();
+
+        var muninDb = scope.ServiceProvider.GetRequiredService<MuninDbContext>();
+        await muninDb.Database.MigrateAsync();
+
+        var huginDb = scope.ServiceProvider.GetRequiredService<HuginDbContext>();
+        await huginDb.Database.MigrateAsync();
 
         await IdentitySeeder.SeedAsync(Services, seedDemoData: false);
     }
@@ -41,19 +51,30 @@ public sealed class HydrantManagerWebApplicationFactory : WebApplicationFactory<
     {
         await base.DisposeAsync();
 
-        if (!_databaseName.StartsWith(ThrowawayPrefix, StringComparison.Ordinal))
+        await DropLocalDbDatabaseAsync(HeimdallDatabaseName);
+        await DropLocalDbDatabaseAsync(YggdrasilDatabaseName);
+        await DropLocalDbDatabaseAsync(MuninDatabaseName);
+        await DropLocalDbDatabaseAsync(HuginDatabaseName);
+    }
+
+    private static string BuildLocalDbConnection(string databaseName) =>
+        $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+
+    private static async Task DropLocalDbDatabaseAsync(string databaseName)
+    {
+        if (!databaseName.StartsWith(ThrowawayPrefix, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"Refusing to drop non-test database '{_databaseName}'.");
+            throw new InvalidOperationException($"Refusing to drop non-test database '{databaseName}'.");
         }
 
         await using var connection = new SqlConnection(
             "Server=(localdb)\\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True");
         await connection.OpenAsync();
 
-        var escapedName = _databaseName.Replace("]", "]]", StringComparison.Ordinal);
+        var escapedName = databaseName.Replace("]", "]]", StringComparison.Ordinal);
         await using var command = connection.CreateCommand();
         command.CommandText = $"""
-            IF DB_ID(N'{_databaseName}') IS NOT NULL
+            IF DB_ID(N'{databaseName}') IS NOT NULL
             BEGIN
                 ALTER DATABASE [{escapedName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
                 DROP DATABASE [{escapedName}];
