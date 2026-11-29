@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HydrantManager.Infrastructure.Persistence;
 
-public sealed class IdentityAppDbContext(
-    DbContextOptions<IdentityAppDbContext> options)
+public sealed class HeimdallDbContext(
+    DbContextOptions<HeimdallDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     protected override void OnModelCreating(ModelBuilder builder)

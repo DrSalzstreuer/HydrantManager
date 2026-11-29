@@ -17,28 +17,39 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var defaultConnection = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
+        var heimdallConnection = ResolveConnectionString(configuration, "HeimdallConnection");
+        var yggdrasilConnection = ResolveConnectionString(configuration, "YggdrasilConnection");
+        var muninConnection = ResolveConnectionString(configuration, "MuninConnection");
+        var huginConnection = ResolveConnectionString(configuration, "HuginConnection");
 
-        var configuredIdentityConnection = configuration.GetConnectionString("IdentityConnection");
-        var identityConnection = string.IsNullOrWhiteSpace(configuredIdentityConnection)
-            ? defaultConnection
-            : configuredIdentityConnection;
-
-        services.AddDbContext<HydrantDbContext>(options =>
-            options.UseSqlServer(defaultConnection, sql =>
+        services.AddDbContext<YggdrasilDbContext>(options =>
+            options.UseSqlServer(yggdrasilConnection, sql =>
             {
-                sql.MigrationsAssembly(typeof(HydrantDbContext).Assembly.FullName);
+                sql.MigrationsAssembly(typeof(YggdrasilDbContext).Assembly.FullName);
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Hydrants);
             }));
 
-        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<HydrantDbContext>());
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<YggdrasilDbContext>());
 
-        services.AddDbContext<IdentityAppDbContext>(options =>
-            options.UseSqlServer(identityConnection, sql =>
+        services.AddDbContext<HeimdallDbContext>(options =>
+            options.UseSqlServer(heimdallConnection, sql =>
             {
-                sql.MigrationsAssembly(typeof(IdentityAppDbContext).Assembly.FullName);
+                sql.MigrationsAssembly(typeof(HeimdallDbContext).Assembly.FullName);
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Identity);
+            }));
+
+        services.AddDbContext<MuninDbContext>(options =>
+            options.UseSqlServer(muninConnection, sql =>
+            {
+                sql.MigrationsAssembly(typeof(MuninDbContext).Assembly.FullName);
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Audit);
+            }));
+
+        services.AddDbContext<HuginDbContext>(options =>
+            options.UseSqlServer(huginConnection, sql =>
+            {
+                sql.MigrationsAssembly(typeof(HuginDbContext).Assembly.FullName);
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", DatabaseSchemas.Jobs);
             }));
 
         services
@@ -52,7 +63,7 @@ public static class DependencyInjection
                 options.Password.RequiredLength = 8;
                 options.User.RequireUniqueEmail = true;
             })
-            .AddEntityFrameworkStores<IdentityAppDbContext>()
+            .AddEntityFrameworkStores<HeimdallDbContext>()
             .AddDefaultTokenProviders();
 
         services.ConfigureApplicationCookie(options =>
@@ -70,5 +81,23 @@ public static class DependencyInjection
         services.AddSingleton<IInspectionPdfGenerator, InspectionPdfGenerator>();
 
         return services;
+    }
+
+    private static string ResolveConnectionString(IConfiguration configuration, string connectionName)
+    {
+        var configured = configuration.GetConnectionString(connectionName);
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        var fallback = configuration.GetConnectionString("DefaultConnection");
+        if (!string.IsNullOrWhiteSpace(fallback))
+        {
+            return fallback;
+        }
+
+        throw new InvalidOperationException(
+            $"Connection string '{connectionName}' (or fallback 'DefaultConnection') was not found.");
     }
 }

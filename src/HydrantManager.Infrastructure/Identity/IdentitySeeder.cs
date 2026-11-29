@@ -21,7 +21,7 @@ public static class IdentitySeeder
         using var scope = serviceProvider.CreateScope();
         var services = scope.ServiceProvider;
 
-        var dbContext = services.GetRequiredService<HydrantDbContext>();
+        var dbContext = services.GetRequiredService<YggdrasilDbContext>();
         var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var dateTimeProvider = services.GetRequiredService<IDateTimeProvider>();
@@ -130,7 +130,7 @@ public static class IdentitySeeder
     }
 
     private static async Task SeedSampleDomainDataAsync(
-        HydrantDbContext dbContext,
+        YggdrasilDbContext dbContext,
         Guid adminUserId,
         Guid inspectorUserId,
         DateTimeOffset nowUtc,
