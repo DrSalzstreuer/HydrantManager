@@ -129,10 +129,10 @@ Dieses Dokument ist die zentrale **Single Source of Truth** für die Weiterentwi
   - `<typ>/<ticket-nr>` (nur Präfix + Ticketnummer ohne langen Slug, z. B. `feature/22`, `fix/18`, `chore/38`): für jedes GitHub-Issue von `develop` abzweigen (automatische Rider-/GitHub-Zuordnung).
   - `release/<version>`: für Release-Vorbereitungen vor Merge in `main` und `develop`.
 - **Commits, Hooks & Pull Requests:**
-  - **Commit-Format (verbindlich, geprüft via `.githooks/commit-msg`):** `<typ>(<bereich>): #<ticket-nr> Kurze Beschreibung auf Deutsch` (z. B. `feat(datenbanken): #22 Nordische 4-DB-Architektur eingerichtet`). Immer feingranular, keine riesigen Bulk-Commits.
+  - **Commit-Format (verbindlich, lokal aktiv über `.githooks/commit-msg` via `git config core.hooksPath .githooks`):** `<typ>(<bereich>): #<ticket-nr> Kurze Beschreibung auf Deutsch` (z. B. `feat(datenbanken): #22 Nordische 4-DB-Architektur eingerichtet`). Immer feingranular, keine riesigen Bulk-Commits.
+  - **Code-Signing / GPG-Signaturen:** Lokales GPG-Signing (`commit.gpgsign=true`, Schlüssel in `~/.gitconfig`) wird in Rider und entsperrten Terminals bevorzugt genutzt; lediglich in headless/agentischen Terminals ohne Pinentry-Zugriff ist `git -c commit.gpgsign=false` als Fallback zulässig.
   - **Issues & Hierarchien:** Native GitHub Sub-Issues, `blocked_by`-Abhängigkeiten, Labels & Milestones in `DrSalzstreuer/HydrantManager` konsequent pflegen.
-  - **Pull Requests:** Feature-Branches werden per Pull Request gegen `develop` (Beschreibung auf Deutsch mit `Closes #<nr>` bzw. `Refs #<nr>`) via `--no-ff` (`gh pr merge --merge --delete-branch`) gemergt; CI (`.github/workflows/ci.yml`) muss grün sein.
-  - Hinweis für headless/agentische Terminals: Falls interaktive GPG-Pinentry-Abfragen blockieren, mit `git -c commit.gpgsign=false` committen.
+  - **Pull Requests:** Feature-Branches werden per Pull Request gegen `develop` (Beschreibung auf Deutsch mit `Closes #<nr>` bzw. `Refs #<nr>`) via `--no-ff` (`gh pr merge --merge --delete-branch`) gemergt; CI (`docs/ai/ci.workflow.yml` → `.github/workflows/ci.yml`) prüft pfadbasiert und deterministisch.
 
 ---
 
