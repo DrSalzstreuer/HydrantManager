@@ -1,0 +1,82 @@
+@inherits LayoutComponentBase
+@inject ICurrentUserService CurrentUser
+
+<TelerikRootComponent>
+    <div class="hm-shell">
+        <header class="hm-topbar">
+            <div class="hm-topbar__inner">
+                <NavLink class="hm-brand" href="/" Match="NavLinkMatch.All">
+                    <span class="hm-brand__badge">H</span>
+                    <span>HydrantManager</span>
+                </NavLink>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <nav class="hm-nav" aria-label="Hauptnavigation">
+                            <NavLink class="hm-nav__link" href="/" Match="NavLinkMatch.All" ActiveClass="is-active">
+                                Karte &amp; Übersicht
+                            </NavLink>
+
+                            @if (CurrentUser.HasPermission(Permissions.Routes.Read))
+                            {
+                                <NavLink class="hm-nav__link" href="/routes" ActiveClass="is-active">
+                                    Meine Routen
+                                </NavLink>
+                            }
+
+                            @if (CurrentUser.HasPermission(Permissions.Inspections.Read))
+                            {
+                                <NavLink class="hm-nav__link" href="/inspections" ActiveClass="is-active">
+                                    Wartungsprotokolle
+                                </NavLink>
+                            }
+
+                            @if (CurrentUser.HasPermission(Permissions.Hydrants.Read))
+                            {
+                                <NavLink class="hm-nav__link" href="/admin/hydrants" ActiveClass="is-active">
+                                    Hydranten
+                                </NavLink>
+                            }
+
+                            @if (CurrentUser.HasPermission(Permissions.Users.Manage))
+                            {
+                                <NavLink class="hm-nav__link" href="/admin/users" ActiveClass="is-active">
+                                    Benutzer
+                                </NavLink>
+                            }
+
+                            @if (CurrentUser.HasPermission(Permissions.Roles.Manage))
+                            {
+                                <NavLink class="hm-nav__link" href="/admin/roles" ActiveClass="is-active">
+                                    Rollen &amp; Rechte
+                                </NavLink>
+                            }
+                        </nav>
+                    </Authorized>
+                </AuthorizeView>
+
+                <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+                    <span id="pwa-network-status" class="hm-pill hm-pill--online">Online</span>
+                    <AuthorizeView>
+                        <Authorized>
+                            <a class="hm-pill hm-pill--muted" href="/Account/Manage" style="text-decoration:none;">
+                                @context.User.Identity?.Name
+                            </a>
+                            <form action="/Account/Logout" method="post" style="margin:0;">
+                                <AntiforgeryToken />
+                                <button type="submit" class="hm-btn hm-btn--ghost">Abmelden</button>
+                            </form>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a class="hm-btn hm-btn--primary" href="/Account/Login">Anmelden</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </header>
+
+        <main class="hm-main">
+            @Body
+        </main>
+    </div>
+</TelerikRootComponent>

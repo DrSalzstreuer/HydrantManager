@@ -1,0 +1,54 @@
+@page "/inspections"
+@attribute [Authorize(Policy = Permissions.Inspections.Read)]
+@inject IMediator Mediator
+
+<PageTitle>Wartungsprotokolle – HydrantManager</PageTitle>
+
+<div class="hm-card" style="margin-bottom: 1rem;">
+    <div class="hm-card__header">
+        <div>
+            <h1 class="hm-card__title">Wartungsprotokolle &amp; Behörden-Export</h1>
+            <p class="hm-card__subtitle">Dokumentierte Prüfungen mit Checklisten-Antworten, Fotos und Abgabestatus</p>
+        </div>
+        <span class="hm-pill hm-pill--brand">Protokollwesen</span>
+    </div>
+</div>
+
+@if (_inspections.Count == 0)
+{
+    <div class="hm-card">
+        <p class="hm-card__subtitle">Noch keine Wartungsprotokolle erfasst. Starte eine Prüfung über deine heutige Route oder direkt auf der Karte.</p>
+    </div>
+}
+else
+{
+    <div class="hm-grid hm-grid--2col">
+        @foreach (var item in _inspections)
+        {
+            <article class="hm-card hm-card--interactive">
+                <div class="hm-card__header">
+                    <div>
+                        <h2 class="hm-card__title">Hydrant @item.HydrantNumber</h2>
+                        <p class="hm-card__subtitle">Gestartet: @item.StartedAtUtc.LocalDateTime.ToString("dd.MM.yyyy HH:mm")</p>
+                    </div>
+                    <span class="hm-pill hm-pill--muted">@item.Status</span>
+                </div>
+                <p style="font-size:0.85rem; color:var(--hm-text-muted);">
+                    Antworten: <strong>@item.AnswerCount</strong> · Fotos: <strong>@item.PhotoCount</strong>
+                </p>
+                <div style="margin-top:0.75rem;">
+                    <a class="hm-btn hm-btn--ghost" href="/api/inspections/@item.Id/protocol" target="_blank" rel="noopener">
+                        Protokoll exportieren
+                    </a>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<InspectionSummaryDto> _inspections = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _inspections = await Mediator.Send(new GetRecentInspectionsQuery());
+}

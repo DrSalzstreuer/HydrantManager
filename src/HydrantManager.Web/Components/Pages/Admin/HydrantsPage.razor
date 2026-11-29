@@ -1,0 +1,39 @@
+@page "/admin/hydrants"
+@attribute [Authorize(Policy = Permissions.Hydrants.Read)]
+@inject IMediator Mediator
+
+<PageTitle>Hydranten-Verwaltung – HydrantManager</PageTitle>
+
+<div class="hm-card">
+    <div class="hm-card__header">
+        <div>
+            <h1 class="hm-card__title">Hydranten-Bestand</h1>
+            <p class="hm-card__subtitle">Stammdaten, technische Parameter und aktueller Betriebszustand</p>
+        </div>
+        <span class="hm-pill hm-pill--brand">Telerik UI for Blazor</span>
+    </div>
+
+    <TelerikGrid Data="@_hydrants"
+                 Pageable="true"
+                 PageSize="25"
+                 Sortable="true"
+                 FilterMode="GridFilterMode.FilterRow"
+                 Resizable="true">
+        <GridColumns>
+            <GridColumn Field="@nameof(HydrantDto.Number)" Title="Nummer" Width="130px" />
+            <GridColumn Field="@nameof(HydrantDto.Type)" Title="Typ" Width="150px" />
+            <GridColumn Field="@nameof(HydrantDto.Status)" Title="Status" Width="170px" />
+            <GridColumn Field="@nameof(HydrantDto.Street)" Title="Straße / Standort" />
+            <GridColumn Field="@nameof(HydrantDto.NominalDiameterMm)" Title="DN (mm)" Width="115px" />
+            <GridColumn Field="@nameof(HydrantDto.FlowRateLitersPerMin)" Title="Leistung (l/min)" Width="150px" />
+            <GridColumn Field="@nameof(HydrantDto.LastInspectedAtUtc)" Title="Letzte Prüfung" DisplayFormat="{0:dd.MM.yyyy HH:mm}" Width="175px" />
+        </GridColumns>
+    </TelerikGrid>
+</div>
+
+@code {
+    private IReadOnlyList<HydrantDto> _hydrants = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _hydrants = await Mediator.Send(new GetHydrantsQuery());
+}

@@ -1,0 +1,57 @@
+@page "/admin/users"
+@attribute [Authorize(Policy = Permissions.Users.Manage)]
+@using HydrantManager.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>Benutzerverwaltung – HydrantManager</PageTitle>
+
+<div class="hm-card">
+    <div class="hm-card__header">
+        <div>
+            <h1 class="hm-card__title">Benutzerverwaltung</h1>
+            <p class="hm-card__subtitle">Registrierte Konten, Status und zugewiesene Rollen</p>
+        </div>
+        <span class="hm-pill hm-pill--brand">Telerik UI for Blazor</span>
+    </div>
+
+    <TelerikGrid Data="@_users"
+                 Pageable="true"
+                 PageSize="25"
+                 Sortable="true"
+                 FilterMode="GridFilterMode.FilterRow">
+        <GridColumns>
+            <GridColumn Field="@nameof(UserListItemDto.Email)" Title="E-Mail / Benutzername" />
+            <GridColumn Field="@nameof(UserListItemDto.FullName)" Title="Name" />
+            <GridColumn Field="@nameof(UserListItemDto.Roles)" Title="Rollen" />
+            <GridColumn Field="@nameof(UserListItemDto.IsActive)" Title="Aktiv" Width="110px" />
+        </GridColumns>
+    </TelerikGrid>
+</div>
+
+@code {
+    private List<UserListItemDto> _users = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var users = await UserManager.Users
+            .AsNoTracking()
+            .OrderBy(u => u.Email)
+            .ToListAsync();
+
+        var list = new List<UserListItemDto>(users.Count);
+        foreach (var user in users)
+        {
+            var roles = await UserManager.GetRolesAsync(user);
+            list.Add(new UserListItemDto(
+                user.Id,
+                user.Email ?? user.UserName ?? string.Empty,
+                user.FullName,
+                user.IsActive,
+                string.Join(", ", roles)));
+        }
+
+        _users = list;
+    }
+}

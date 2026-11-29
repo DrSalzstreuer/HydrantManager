@@ -1,0 +1,57 @@
+@page "/"
+@attribute [Authorize]
+@inject IMediator Mediator
+
+<PageTitle>Hydrantenkarte – HydrantManager</PageTitle>
+
+<section class="hm-grid hm-grid--stats" style="margin-bottom: 1.15rem;">
+    <article class="hm-card hm-card--interactive hm-stat-card">
+        <span class="hm-stat-card__label">Hydranten gesamt</span>
+        <span class="hm-stat-card__value">@_totalHydrants</span>
+        <span class="hm-stat-card__hint">Erfasste Entnahmestellen im Bestand</span>
+    </article>
+
+    <article class="hm-card hm-card--interactive hm-stat-card">
+        <span class="hm-stat-card__label">Betriebsbereit</span>
+        <span class="hm-stat-card__value" style="color: var(--hm-status-ok);">@_operationalHydrants</span>
+        <span class="hm-stat-card__hint">Ohne gemeldete Mängel</span>
+    </article>
+
+    <article class="hm-card hm-card--interactive hm-stat-card">
+        <span class="hm-stat-card__label">Wartung / Defekt</span>
+        <span class="hm-stat-card__value" style="color: var(--hm-status-warn);">@_attentionHydrants</span>
+        <span class="hm-stat-card__hint">Offene Maßnahmen für den Dienst</span>
+    </article>
+
+    <article class="hm-card hm-card--interactive hm-stat-card">
+        <span class="hm-stat-card__label">Meine Touren heute</span>
+        <span class="hm-stat-card__value" style="color: var(--hm-brand);">@_assignedRoutesToday</span>
+        <span class="hm-stat-card__hint">
+            <a href="/routes" style="color: var(--hm-brand); font-weight: 600; text-decoration: none;">
+                Tagesrouten öffnen →
+            </a>
+        </span>
+    </article>
+</section>
+
+<HydrantMapWorkspace OnHydrantChanged="LoadStatsAsync" />
+
+@code {
+    private int _totalHydrants;
+    private int _operationalHydrants;
+    private int _attentionHydrants;
+    private int _assignedRoutesToday;
+
+    protected override async Task OnInitializedAsync() => await LoadStatsAsync();
+
+    private async Task LoadStatsAsync()
+    {
+        var hydrants = await Mediator.Send(new GetHydrantsQuery());
+        var routes = await Mediator.Send(new GetMyAssignedRoutesQuery());
+
+        _totalHydrants = hydrants.Count;
+        _operationalHydrants = hydrants.Count(h => h.Status == HydrantStatus.Operational);
+        _attentionHydrants = hydrants.Count(h => h.Status is HydrantStatus.MaintenanceRequired or HydrantStatus.Defect);
+        _assignedRoutesToday = routes.Count;
+    }
+}

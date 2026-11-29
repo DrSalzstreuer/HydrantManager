@@ -1,0 +1,39 @@
+@inject IViteAssetService ViteAssets
+@{
+    var appShell = ViteAssets.GetEntry("src/pages/shared/appShell.ts");
+    var mapEntry = ViteAssets.GetEntry("src/features/hydrants/map/hydrantMapInterop.ts");
+}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#c81e1e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <base href="/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/hydrant-icon.svg" />
+
+    @foreach (var styleUrl in appShell.StyleUrls)
+    {
+        <link rel="stylesheet" href="@styleUrl" />
+    }
+    @foreach (var styleUrl in mapEntry.StyleUrls)
+    {
+        <link rel="stylesheet" href="@styleUrl" />
+    }
+
+    <script src="_content/Telerik.UI.for.Blazor/js/telerik-blazor.js" defer></script>
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+
+    @if (!string.IsNullOrEmpty(appShell.ScriptUrl))
+    {
+        <script type="module" src="@appShell.ScriptUrl"></script>
+    }
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

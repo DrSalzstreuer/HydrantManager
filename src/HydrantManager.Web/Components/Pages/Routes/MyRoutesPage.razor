@@ -1,0 +1,63 @@
+@page "/routes"
+@attribute [Authorize(Policy = Permissions.Routes.Read)]
+@inject IMediator Mediator
+
+<PageTitle>Meine Routen – HydrantManager</PageTitle>
+
+<div class="hm-card" style="margin-bottom: 1rem;">
+    <div class="hm-card__header">
+        <div>
+            <h1 class="hm-card__title">Zugewiesene Tagesrouten</h1>
+            <p class="hm-card__subtitle">Hydranten-Listen für deinen heutigen Hydrantendienst</p>
+        </div>
+        <a class="hm-btn hm-btn--ghost" href="/">Auf Karte anzeigen</a>
+    </div>
+</div>
+
+@if (_routes.Count == 0)
+{
+    <div class="hm-card">
+        <p class="hm-card__subtitle">Für heute sind dir aktuell keine Wartungsrouten zugewiesen.</p>
+    </div>
+}
+else
+{
+    <div class="hm-grid hm-grid--2col">
+        @foreach (var route in _routes)
+        {
+            <article class="hm-card hm-card--interactive">
+                <div class="hm-card__header">
+                    <div>
+                        <h2 class="hm-card__title">@route.Name</h2>
+                        <p class="hm-card__subtitle">
+                            Geplant: @route.ScheduledDate.ToString("dd.MM.yyyy") · @route.CompletedStops / @route.TotalStops erledigt
+                        </p>
+                    </div>
+                    <span class="hm-pill hm-pill--brand">@route.Status</span>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(route.Notes))
+                {
+                    <p style="font-size: 0.86rem; color: var(--hm-text-muted); margin-top: 0;">@route.Notes</p>
+                }
+
+                <ul class="hm-route-stops">
+                    @foreach (var stop in route.Stops)
+                    {
+                        <li class="hm-route-stops__item">
+                            <span><strong>#@stop.SortOrder · @stop.HydrantNumber</strong> – @(stop.Street ?? "Ohne Straße")</span>
+                            <span class="hm-pill hm-pill--muted">@stop.Status</span>
+                        </li>
+                    }
+                </ul>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<AssignedRouteDto> _routes = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _routes = await Mediator.Send(new GetMyAssignedRoutesQuery());
+}
