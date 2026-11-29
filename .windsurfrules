@@ -1,0 +1,11 @@
+Verbindliche Projektregeln für HydrantManager stehen in AGENTS.md und den Detail-Guides unter docs/ai/.
+
+Kurzregeln:
+- .NET 11 Clean Architecture + CQRS (Mediator.SourceGenerator, Riok.Mapperly, FluentValidation, Result Pattern), strikt File-per-Type (Ausnahmen nur Result.cs & Permissions.cs).
+- 4 SQL-DBs (Heimdall, Yggdrasil, Munin, Hugin) mit klaren Schemas; Telemetrie via OpenTelemetry an Grafana LGTM (keine 5. SQL-DB).
+- Öffentliche REST-API (/api/v*/**): 100 % englische XML-Summaries, Versionierung, FluentValidation->OpenAPI, PATCH (RFC 7396 Optional<T>), Idempotency-Key (UUIDv7), strikte CSP + Anti-XSRF; Kendo DataSource Adapter getrennt halten.
+- TDD (Red -> Green -> Refactor): Erst Test, dann Code; C#-Tests mit englischen Methodennamen + deutscher XML-Summary und [Fact(DisplayName = "...")].
+- Sprechende Namen in C#, TypeScript 6.0.3 und SCSS (keine Abkürzungen wie as a / as v); kein jQuery; 100 % Telerik UI for Blazor.
+- GitFlow: Branches <typ>/<ticket-nr>, deutsche Commits "<typ>(<bereich>): #<nr> Beschreibung", deutsche PRs gegen develop.
+- Pflicht-Checks vor Abschluss: npm run format:check && npm run lint && npm run build (in ClientApp) + dotnet build HydrantManager.slnx + dotnet test HydrantManager.slnx --no-build.
+- Niemals telerik-license.* oder Secrets committen; lokale HydrantManagerDb niemals anfassen.
