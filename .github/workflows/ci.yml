@@ -127,28 +127,28 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_solution == 'true'
     runs-on: ubuntu-latest
+    env:
+      TELERIK_NUGET_API_KEY: ${{ secrets.TELERIK_NUGET_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+        if: env.TELERIK_NUGET_API_KEY != ''
       - uses: actions/setup-dotnet@v4
-        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+        if: env.TELERIK_NUGET_API_KEY != ''
         with:
           dotnet-version: '11.0.100'
       - name: Telerik NuGet Feed konfigurieren
-        if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
-        env:
-          TELERIK_KEY: ${{ secrets.TELERIK_NUGET_API_KEY }}
+        if: env.TELERIK_NUGET_API_KEY != ''
         run: |
           dotnet nuget add source https://nuget.telerik.com/v3/index.json \
             --name Telerik \
             --username api-key \
-            --password "$TELERIK_KEY" \
+            --password "$TELERIK_NUGET_API_KEY" \
             --store-password-in-clear-text
-      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+      - if: env.TELERIK_NUGET_API_KEY != ''
         run: dotnet restore HydrantManager.slnx
-      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+      - if: env.TELERIK_NUGET_API_KEY != ''
         run: dotnet build HydrantManager.slnx --no-restore --configuration Release
-      - if: ${{ secrets.TELERIK_NUGET_API_KEY != '' }}
+      - if: env.TELERIK_NUGET_API_KEY != ''
         run: dotnet test HydrantManager.slnx --no-build --configuration Release --verbosity normal
 
   ci-gate:
