@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace HydrantManager.Web.Controllers;
 
 [Authorize]
-[Route("Account/Manage/[action=Index]")]
+[Route("Account/Manage/[action]")]
 public sealed class ManageController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
@@ -26,6 +26,7 @@ public sealed class ManageController(
     public string? StatusMessage { get; set; }
 
     [HttpGet]
+    [HttpGet("/Account/Manage")]
     public async Task<IActionResult> Index()
     {
         var user = await userManager.GetUserAsync(User);

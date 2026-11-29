@@ -9,7 +9,8 @@ namespace HydrantManager.Domain.Tests;
 
 public sealed class HydrantBuilderAndFactoryTests
 {
-    [Fact]
+    /// <summary>Prüft, ob der HydrantBuilder die Nummer normalisiert und ein HydrantCreatedEvent auslöst.</summary>
+    [Fact(DisplayName = "Erzeugt Hydrant mit normalisierter Nummer und HydrantCreatedEvent")]
     public void Build_Should_Create_Hydrant_With_Normalized_Number_And_CreatedEvent()
     {
         var now = new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
@@ -30,7 +31,8 @@ public sealed class HydrantBuilderAndFactoryTests
         result.Value.DomainEvents.Single().ShouldBeOfType<HydrantCreatedEvent>();
     }
 
-    [Fact]
+    /// <summary>Prüft, ob ein Hydrant ohne Standortangabe mit Validierungsfehler abgelehnt wird.</summary>
+    [Fact(DisplayName = "Schlägt fehl, wenn kein Standort für den Hydranten angegeben wurde")]
     public void Build_Should_Fail_When_Location_Is_Missing()
     {
         var result = HydrantBuilder.Create()
@@ -42,7 +44,8 @@ public sealed class HydrantBuilderAndFactoryTests
         result.Error.Code.ShouldBe("Hydrant.LocationRequired");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob ein ungültiger Nenndurchmesser zu einem Validierungsfehler führt.</summary>
+    [Fact(DisplayName = "Schlägt fehl, wenn der Nenndurchmesser kleiner oder gleich 0 ist")]
     public void Build_Should_Fail_When_Diameter_Is_Invalid()
     {
         var result = HydrantBuilder.Create()

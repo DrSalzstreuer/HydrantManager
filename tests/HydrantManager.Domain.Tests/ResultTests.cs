@@ -6,7 +6,8 @@ namespace HydrantManager.Domain.Tests;
 
 public sealed class ResultTests
 {
-    [Fact]
+    /// <summary>Prüft die Verkettung von Map und Bind bei erfolgreichem Result.</summary>
+    [Fact(DisplayName = "Transformiert Erfolgs-Werte sauber über Map und Bind")]
     public void Map_And_Bind_Should_Transform_Success_Values()
     {
         var result = Result.Success(21)
@@ -17,7 +18,8 @@ public sealed class ResultTests
         result.Value.ShouldBe("42");
     }
 
-    [Fact]
+    /// <summary>Prüft, ob Fehler im Result ohne Aufruf von Map weiterpropagiert werden.</summary>
+    [Fact(DisplayName = "Propagiert Fehler weiter, ohne den Map-Selektor auszuführen")]
     public void Failure_Should_Propagate_Error_Without_Running_Mapper()
     {
         var error = Error.NotFound("Test.NotFound", "Missing");
@@ -27,7 +29,8 @@ public sealed class ResultTests
         mapped.Error.ShouldBe(error);
     }
 
-    [Fact]
+    /// <summary>Prüft, ob Konflikt-Details korrekt am Error.Concurrency hinterlegt werden.</summary>
+    [Fact(DisplayName = "Hängt Feld-Konfliktdetails korrekt an Error.Concurrency an")]
     public void Concurrency_Error_Should_Carry_Conflict_Details()
     {
         var details = new ConcurrencyConflict(

@@ -8,5 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/HydrantManager.Domain.Tests/HydrantManager.Domain.Tests.csproj" />
     <Project Path="tests/HydrantManager.Application.Tests/HydrantManager.Application.Tests.csproj" />
+    <Project Path="tests/HydrantManager.Infrastructure.Tests/HydrantManager.Infrastructure.Tests.csproj" />
+    <Project Path="tests/HydrantManager.Web.Tests/HydrantManager.Web.Tests.csproj" />
   </Folder>
 </Solution>
