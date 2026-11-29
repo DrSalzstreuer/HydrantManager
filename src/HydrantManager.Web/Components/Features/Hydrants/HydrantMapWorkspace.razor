@@ -1,0 +1,464 @@
+@implements IAsyncDisposable
+@inject IMediator Mediator
+@inject IJSRuntime JSRuntime
+@inject IViteAssetService ViteAssets
+@inject ICurrentUserService CurrentUser
+@inject ICollaborationPresenceService PresenceService
+
+<section id="hm-map-workspace" class="hm-map-workspace">
+    <div @ref="_mapContainer" id="hm-map-canvas" class="hm-map-canvas"></div>
+
+    <div class="hm-map-overlay-top">
+        <div class="hm-card hm-card--floating">
+            <div class="hm-card__header" style="margin-bottom: 0.65rem;">
+                <div>
+                    <h2 class="hm-card__title">Hydrantenkarte</h2>
+                    <p class="hm-card__subtitle">OpenFreeMap · Blazor Live-Abgleich</p>
+                </div>
+                <span class="hm-pill hm-pill--brand">MapLibre</span>
+            </div>
+
+            <div class="hm-form-grid">
+                <div class="hm-field">
+                    <label for="hm-filter-status">Status-Filter</label>
+                    <select id="hm-filter-status" value="@_statusFilterValue" @onchange="OnStatusFilterChanged">
+                        <option value="">Alle Hydranten</option>
+                        <option value="1">Betriebsbereit</option>
+                        <option value="2">Wartung erforderlich</option>
+                        <option value="3">Defekt</option>
+                        <option value="4">Außer Betrieb</option>
+                    </select>
+                </div>
+
+                <label style="display:flex; align-items:center; gap:0.55rem; font-size:0.86rem; font-weight:600; cursor:pointer;">
+                    <input type="checkbox" checked="@_onlyMineToday" @onchange="OnOnlyMineChanged" />
+                    <span>Nur meine heutigen Routen-Hydranten</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    @if (_selectedHydrant is not null)
+    {
+        <aside class="hm-card hm-card--floating hm-map-detail-card">
+            <div class="hm-card__header">
+                <div>
+                    <h3 class="hm-card__title">Hydrant @_selectedHydrant.Number</h3>
+                    <p class="hm-card__subtitle">
+                        @GetTypeLabel(_selectedHydrant.Type) · @(_selectedHydrant.Street ?? "Ohne Straße")
+                    </p>
+                </div>
+                <TelerikButton OnClick="CloseDetail">✕</TelerikButton>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_presenceBanner))
+            {
+                <div class="hm-alert hm-alert--warn" style="margin-bottom:0.75rem;">@_presenceBanner</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_feedbackMessage))
+            {
+                <div class="hm-alert hm-alert--ok" style="margin-bottom:0.75rem;">@_feedbackMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <div class="hm-alert hm-alert--error" style="margin-bottom:0.75rem;">@_errorMessage</div>
+            }
+
+            <ConflictMergeCard Conflict="_conflict"
+                               OnForceOverwrite="ForceSaveAsync"
+                               OnReloadFromDatabase="ReloadSelectedAsync" />
+
+            <div class="hm-form-grid">
+                <div class="hm-field">
+                    <label for="hm-edit-status">Status</label>
+                    <select id="hm-edit-status" @bind="_editStatus">
+                        <option value="@HydrantStatus.Operational">Betriebsbereit</option>
+                        <option value="@HydrantStatus.MaintenanceRequired">Wartung erforderlich</option>
+                        <option value="@HydrantStatus.Defect">Defekt</option>
+                        <option value="@HydrantStatus.OutOfService">Außer Betrieb</option>
+                    </select>
+                </div>
+
+                <div class="hm-field">
+                    <label for="hm-edit-street">Straße / Standort</label>
+                    <input id="hm-edit-street" @bind="_editStreet" />
+                </div>
+
+                <div class="hm-field">
+                    <label for="hm-edit-hint">Lagehinweis</label>
+                    <input id="hm-edit-hint" @bind="_editLocationHint" />
+                </div>
+
+                <div class="hm-field">
+                    <label for="hm-edit-notes">Notizen</label>
+                    <textarea id="hm-edit-notes" rows="2" @bind="_editNotes"></textarea>
+                </div>
+
+                <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
+                    <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                                   Enabled="@(!_isSaving && CurrentUser.HasPermission(Permissions.Hydrants.Update))"
+                                   OnClick="@(() => SaveChangesAsync(_selectedHydrant.RowVersion, false))">
+                        @(_isSaving ? "Speichert..." : "Speichern")
+                    </TelerikButton>
+                </div>
+            </div>
+        </aside>
+    }
+</section>
+
+@code {
+    private readonly string _circuitId = Guid.NewGuid().ToString("N");
+    private ElementReference _mapContainer;
+    private IJSObjectReference? _mapModule;
+    private IJSObjectReference? _mapHandle;
+    private DotNetObjectReference<HydrantMapWorkspace>? _dotNetRef;
+
+    private string _statusFilterValue = string.Empty;
+    private bool _onlyMineToday;
+
+    private HydrantDetailState? _selectedHydrant;
+    private HydrantBaseSnapshot? _baseSnapshot;
+    private HydrantStatus _editStatus;
+    private string? _editStreet;
+    private string? _editLocationHint;
+    private string? _editNotes;
+
+    private ConcurrencyConflict? _conflict;
+    private string? _presenceBanner;
+    private string? _feedbackMessage;
+    private string? _errorMessage;
+    private bool _isSaving;
+
+    [Parameter]
+    public EventCallback OnHydrantChanged { get; set; }
+
+    protected override void OnInitialized()
+    {
+        PresenceService.ActiveEditorsChanged += OnPresenceEditorsChanged;
+        PresenceService.ResourceUpdated += OnPresenceResourceUpdated;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var entry = ViteAssets.GetEntry("src/features/hydrants/map/hydrantMapInterop.ts");
+        if (string.IsNullOrWhiteSpace(entry.ScriptUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            _mapModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", entry.ScriptUrl);
+            _dotNetRef = DotNetObjectReference.Create(this);
+            var points = await LoadMapPointsAsync();
+            _mapHandle = await _mapModule.InvokeAsync<IJSObjectReference>("mountHydrantMap", _mapContainer, _dotNetRef, points);
+        }
+        catch (JSException)
+        {
+            _errorMessage = "Die Karten-Komponente konnte nicht initialisiert werden.";
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit disconnected
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnHydrantSelected(string hydrantId)
+    {
+        if (!Guid.TryParse(hydrantId, out var id))
+        {
+            return;
+        }
+
+        await LoadHydrantDetailAsync(id);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnStatusFilterChanged(ChangeEventArgs args)
+    {
+        _statusFilterValue = args.Value?.ToString() ?? string.Empty;
+        await RefreshMapMarkersAsync();
+    }
+
+    private async Task OnOnlyMineChanged(ChangeEventArgs args)
+    {
+        _onlyMineToday = args.Value is bool b && b;
+        await RefreshMapMarkersAsync();
+    }
+
+    private async Task RefreshMapMarkersAsync()
+    {
+        if (_mapModule is null || _mapHandle is null)
+        {
+            return;
+        }
+
+        var points = await LoadMapPointsAsync();
+        try
+        {
+            await _mapModule.InvokeVoidAsync("updateHydrantMarkers", _mapHandle, points);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuit disconnected
+        }
+    }
+
+    private async Task<IReadOnlyList<HydrantMapPointDto>> LoadMapPointsAsync()
+    {
+        HydrantStatus? status = int.TryParse(_statusFilterValue, out var parsed)
+            ? (HydrantStatus)parsed
+            : null;
+
+        return await Mediator.Send(new GetHydrantMapPointsQuery(status, _onlyMineToday));
+    }
+
+    private async Task LoadHydrantDetailAsync(Guid id)
+    {
+        _conflict = null;
+        _feedbackMessage = null;
+        _errorMessage = null;
+
+        var result = await Mediator.Send(new GetHydrantByIdQuery(id));
+        if (result.IsFailure)
+        {
+            _errorMessage = result.Error.Message;
+            return;
+        }
+
+        var dto = result.Value;
+        _selectedHydrant = new HydrantDetailState(
+            dto.Id,
+            dto.Number,
+            dto.Type,
+            dto.Status,
+            dto.Latitude,
+            dto.Longitude,
+            dto.NominalDiameterMm,
+            dto.FlowRateLitersPerMin,
+            dto.Street,
+            dto.LocationHint,
+            dto.Notes,
+            dto.RowVersion);
+
+        _baseSnapshot = new HydrantBaseSnapshot(
+            dto.Number,
+            dto.Type,
+            dto.Status,
+            dto.Latitude,
+            dto.Longitude,
+            dto.NominalDiameterMm,
+            dto.FlowRateLitersPerMin,
+            dto.Street,
+            dto.LocationHint,
+            dto.Notes);
+
+        _editStatus = dto.Status;
+        _editStreet = dto.Street;
+        _editLocationHint = dto.LocationHint;
+        _editNotes = dto.Notes;
+
+        var editors = PresenceService.EnterResource(
+            _circuitId,
+            $"hydrant:{dto.Id}",
+            CurrentUser.UserName ?? "Benutzer");
+
+        UpdatePresenceBanner(editors);
+    }
+
+    private Task ReloadSelectedAsync() =>
+        _selectedHydrant is not null ? LoadHydrantDetailAsync(_selectedHydrant.Id) : Task.CompletedTask;
+
+    private Task ForceSaveAsync(string currentRowVersion) =>
+        SaveChangesAsync(currentRowVersion, forceOverwrite: true);
+
+    private async Task SaveChangesAsync(string expectedRowVersion, bool forceOverwrite)
+    {
+        if (_selectedHydrant is null || _isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+        _feedbackMessage = null;
+
+        try
+        {
+            var command = new UpdateHydrantCommand(
+                _selectedHydrant.Id,
+                _selectedHydrant.Number,
+                _selectedHydrant.Type,
+                _editStatus,
+                _selectedHydrant.Latitude,
+                _selectedHydrant.Longitude,
+                _selectedHydrant.NominalDiameterMm,
+                _selectedHydrant.FlowRateLitersPerMin,
+                _editStreet,
+                _editLocationHint,
+                _editNotes,
+                expectedRowVersion,
+                _baseSnapshot,
+                forceOverwrite);
+
+            var result = await Mediator.Send(command);
+            if (result.IsFailure)
+            {
+                if (result.Error.Type == ErrorType.ConcurrencyConflict && result.Error.ConcurrencyDetails is not null)
+                {
+                    _conflict = result.Error.ConcurrencyDetails;
+                    return;
+                }
+
+                _errorMessage = result.Error.Message;
+                return;
+            }
+
+            var updated = result.Value;
+            _conflict = null;
+            _feedbackMessage = "Änderungen gespeichert.";
+            _selectedHydrant = _selectedHydrant with
+            {
+                Status = updated.Status,
+                Street = updated.Street,
+                LocationHint = updated.LocationHint,
+                Notes = updated.Notes,
+                RowVersion = updated.RowVersion
+            };
+            _baseSnapshot = new HydrantBaseSnapshot(
+                updated.Number,
+                updated.Type,
+                updated.Status,
+                updated.Latitude,
+                updated.Longitude,
+                updated.NominalDiameterMm,
+                updated.FlowRateLitersPerMin,
+                updated.Street,
+                updated.LocationHint,
+                updated.Notes);
+
+            await RefreshMapMarkersAsync();
+            await OnHydrantChanged.InvokeAsync();
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void CloseDetail()
+    {
+        if (_selectedHydrant is not null)
+        {
+            PresenceService.LeaveAll(_circuitId);
+        }
+
+        _selectedHydrant = null;
+        _baseSnapshot = null;
+        _conflict = null;
+        _presenceBanner = null;
+        _feedbackMessage = null;
+        _errorMessage = null;
+    }
+
+    private void OnPresenceEditorsChanged(string resourceKey, IReadOnlyList<Hubs.ActiveEditorInfo> editors)
+    {
+        if (_selectedHydrant is null || resourceKey != $"hydrant:{_selectedHydrant.Id}")
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            UpdatePresenceBanner(editors);
+            StateHasChanged();
+        });
+    }
+
+    private void OnPresenceResourceUpdated(Hubs.ResourceUpdatedNotification notification)
+    {
+        if (_selectedHydrant is null || notification.ResourceKey != $"hydrant:{_selectedHydrant.Id}")
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            _presenceBanner = $"Aktualisiert durch {notification.UpdatedBy}. Bei Speicherung erfolgt ein 3-Wege-Abgleich.";
+            await RefreshMapMarkersAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void UpdatePresenceBanner(IReadOnlyList<Hubs.ActiveEditorInfo> editors)
+    {
+        _presenceBanner = editors.Count > 1
+            ? $"Hinweis: Aktuell bearbeiten {editors.Count} Personen diesen Hydranten gleichzeitig ({string.Join(", ", editors.Select(e => e.UserName))})."
+            : null;
+    }
+
+    private static string GetTypeLabel(HydrantType type) => type switch
+    {
+        HydrantType.Underground => "Unterflurhydrant",
+        HydrantType.Pillar => "Überflurhydrant",
+        HydrantType.Wall => "Wandhydrant",
+        HydrantType.SuctionPoint => "Saugstelle",
+        _ => type.ToString()
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        PresenceService.ActiveEditorsChanged -= OnPresenceEditorsChanged;
+        PresenceService.ResourceUpdated -= OnPresenceResourceUpdated;
+        PresenceService.LeaveAll(_circuitId);
+
+        if (_mapModule is not null && _mapHandle is not null)
+        {
+            try
+            {
+                await _mapModule.InvokeVoidAsync("disposeHydrantMap", _mapHandle);
+                await _mapHandle.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Ignore disconnected Blazor circuit on unload
+            }
+        }
+
+        if (_mapModule is not null)
+        {
+            try
+            {
+                await _mapModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Ignore disconnected Blazor circuit on unload
+            }
+        }
+
+        _dotNetRef?.Dispose();
+    }
+
+    private sealed record HydrantDetailState(
+        Guid Id,
+        string Number,
+        HydrantType Type,
+        HydrantStatus Status,
+        decimal Latitude,
+        decimal Longitude,
+        int? NominalDiameterMm,
+        int? FlowRateLitersPerMin,
+        string? Street,
+        string? LocationHint,
+        string? Notes,
+        string RowVersion);
+}

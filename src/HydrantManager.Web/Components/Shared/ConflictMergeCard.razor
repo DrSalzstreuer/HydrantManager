@@ -1,0 +1,55 @@
+@if (Conflict is not null)
+{
+    <div class="hm-alert hm-alert--warn" style="margin-bottom:0.85rem;">
+        <strong>Bearbeitungskonflikt erkannt</strong>
+        <p style="margin:0.3rem 0;">
+            Zwischenzeitlich hat ein anderer Benutzer Felder geändert. Wähle <em>„Meine Werte erzwingen“</em> oder übernimm den aktuellen Stand.
+        </p>
+
+        @if (Conflict.Conflicts.Count > 0)
+        {
+            <table class="hm-conflict-table">
+                <thead>
+                    <tr>
+                        <th>Feld</th>
+                        <th>Basis</th>
+                        <th>Dein Wert</th>
+                        <th>Aktuell (DB)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Conflict.Conflicts)
+                    {
+                        <tr>
+                            <td>@item.FieldName</td>
+                            <td>@(item.BaseValue ?? "—")</td>
+                            <td>@(item.IncomingValue ?? "—")</td>
+                            <td>@(item.CurrentDatabaseValue ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <div class="hm-conflict-actions">
+            <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                           OnClick="@(() => OnForceOverwrite.InvokeAsync(Conflict.CurrentRowVersionBase64))">
+                Meine Werte erzwingen
+            </TelerikButton>
+            <TelerikButton OnClick="@(() => OnReloadFromDatabase.InvokeAsync())">
+                DB-Stand neu laden
+            </TelerikButton>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public ConcurrencyConflict? Conflict { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnForceOverwrite { get; set; }
+
+    [Parameter]
+    public EventCallback OnReloadFromDatabase { get; set; }
+}

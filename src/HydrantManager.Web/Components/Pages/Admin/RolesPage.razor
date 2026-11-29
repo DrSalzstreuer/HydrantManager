@@ -1,0 +1,60 @@
+@page "/admin/roles"
+@attribute [Authorize(Policy = Permissions.Roles.Manage)]
+@using HydrantManager.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@inject RoleManager<ApplicationRole> RoleManager
+
+<PageTitle>Rollen &amp; Rechte – HydrantManager</PageTitle>
+
+<div class="hm-card">
+    <div class="hm-card__header">
+        <div>
+            <h1 class="hm-card__title">Rollen &amp; Berechtigungen</h1>
+            <p class="hm-card__subtitle">Feingranulares Claim-basiertes Rechtesystem für Hydranten, Routen und Protokolle</p>
+        </div>
+        <span class="hm-pill hm-pill--brand">RBAC + Claims</span>
+    </div>
+
+    <TelerikGrid Data="@_roles"
+                 Sortable="true">
+        <GridColumns>
+            <GridColumn Field="@nameof(RoleListItemDto.Name)" Title="Rolle" Width="170px" />
+            <GridColumn Field="@nameof(RoleListItemDto.Description)" Title="Beschreibung" Width="250px" />
+            <GridColumn Field="@nameof(RoleListItemDto.PermissionCount)" Title="Rechte" Width="110px" />
+            <GridColumn Field="@nameof(RoleListItemDto.PermissionsSummary)" Title="Berechtigungs-Claims" />
+        </GridColumns>
+    </TelerikGrid>
+</div>
+
+@code {
+    private List<RoleListItemDto> _roles = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var roles = await RoleManager.Roles
+            .AsNoTracking()
+            .OrderBy(r => r.Name)
+            .ToListAsync();
+
+        var list = new List<RoleListItemDto>(roles.Count);
+        foreach (var role in roles)
+        {
+            var claims = await RoleManager.GetClaimsAsync(role);
+            var perms = claims
+                .Where(c => c.Type == Permissions.ClaimType)
+                .Select(c => c.Value)
+                .OrderBy(v => v)
+                .ToList();
+
+            list.Add(new RoleListItemDto(
+                role.Id,
+                role.Name ?? string.Empty,
+                role.Description,
+                perms.Count,
+                string.Join(", ", perms)));
+        }
+
+        _roles = list;
+    }
+}

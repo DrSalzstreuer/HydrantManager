@@ -1,0 +1,23 @@
+<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Layout.NotFoundView)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    <RedirectToLogin />
+                }
+                else
+                {
+                    <div class="hm-card" style="max-width: 560px; margin: 2rem auto;">
+                        <h1 class="hm-card__title">Zugriff verweigert</h1>
+                        <p class="hm-card__subtitle">Dein Benutzerkonto besitzt nicht die erforderliche Berechtigung für diesen Bereich.</p>
+                        <div style="margin-top: 1rem;">
+                            <a class="hm-btn hm-btn--primary" href="/">Zurück zur Karte</a>
+                        </div>
+                    </div>
+                }
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
