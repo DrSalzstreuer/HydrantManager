@@ -1,0 +1,12 @@
+* text=auto
+
+# Frontend & Shell-Skripte immer mit LF auschecken (Prettier & Hooks)
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.scss text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+.githooks/commit-msg text eol=lf
