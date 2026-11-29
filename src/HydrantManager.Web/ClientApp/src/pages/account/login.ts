@@ -25,7 +25,8 @@ async function handlePasskeyLogin(button: HTMLButtonElement): Promise<void> {
     window.location.assign(redirectUrl || '/');
   } catch (error) {
     if (statusBanner) {
-      statusBanner.textContent = error instanceof Error ? error.message : 'Passkey-Anmeldung fehlgeschlagen.';
+      statusBanner.textContent =
+        error instanceof Error ? error.message : 'Passkey-Anmeldung fehlgeschlagen.';
       statusBanner.hidden = false;
     }
     button.disabled = false;

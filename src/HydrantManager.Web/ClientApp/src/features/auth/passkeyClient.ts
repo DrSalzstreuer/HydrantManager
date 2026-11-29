@@ -41,15 +41,15 @@ interface JsonRequestOptions {
 }
 
 interface PublicKeyCredentialWithJson {
-  parseCreationOptionsFromJSON?: (options: JsonCreationOptions) => PublicKeyCredentialCreationOptions;
+  parseCreationOptionsFromJSON?: (
+    options: JsonCreationOptions
+  ) => PublicKeyCredentialCreationOptions;
   parseRequestOptionsFromJSON?: (options: JsonRequestOptions) => PublicKeyCredentialRequestOptions;
 }
 
 function base64UrlToArrayBuffer(base64Url: string): ArrayBuffer {
   const paddingLength = (4 - (base64Url.length % 4)) % 4;
-  const normalized = (base64Url + '='.repeat(paddingLength))
-    .replace(/-/g, '+')
-    .replace(/_/g, '/');
+  const normalized = (base64Url + '='.repeat(paddingLength)).replace(/-/g, '+').replace(/_/g, '/');
 
   const binary = window.atob(normalized);
   const bytes = new Uint8Array(binary.length);
@@ -65,10 +65,7 @@ function arrayBufferToBase64Url(buffer: ArrayBuffer): string {
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
-  return window.btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function mapDescriptors(
@@ -126,7 +123,8 @@ function serializeAttestationCredential(credential: PublicKeyCredential): string
   }
 
   const response = credential.response as AuthenticatorAttestationResponse;
-  const transports = typeof response.getTransports === 'function' ? response.getTransports() : undefined;
+  const transports =
+    typeof response.getTransports === 'function' ? response.getTransports() : undefined;
 
   return JSON.stringify({
     id: credential.id,
@@ -184,7 +182,9 @@ export async function signInWithPasskey(returnUrl?: string): Promise<string> {
   }
 
   try {
-    const optionsResponse = await httpClient.post<JsonRequestOptions>('/Account/PasskeyRequestOptions');
+    const optionsResponse = await httpClient.post<JsonRequestOptions>(
+      '/Account/PasskeyRequestOptions'
+    );
     const publicKey = toRequestOptions(optionsResponse.data);
     const credential = await navigator.credentials.get({ publicKey });
 
@@ -209,7 +209,9 @@ export async function registerPasskey(name: string): Promise<void> {
   }
 
   try {
-    const optionsResponse = await httpClient.post<JsonCreationOptions>('/Account/Manage/PasskeyCreationOptions');
+    const optionsResponse = await httpClient.post<JsonCreationOptions>(
+      '/Account/Manage/PasskeyCreationOptions'
+    );
     const publicKey = toCreationOptions(optionsResponse.data);
     const credential = await navigator.credentials.create({ publicKey });
 

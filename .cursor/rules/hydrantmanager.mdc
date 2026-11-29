@@ -1,0 +1,14 @@
+---
+description: Verbindliche Architektur-, TDD-, DSGVO-, Style- und Git-Regeln fuer HydrantManager
+globs:
+alwaysApply: true
+---
+
+Befolge bei jeder Änderung an **HydrantManager** verbindlich `AGENTS.md` sowie die thematischen Detail-Guides unter `docs/ai/`:
+
+- Architektur, 4 nordische DBs (`Heimdall`, `Yggdrasil`, `Munin`, `Hugin`) & File-per-Type: `AGENTS.md`, `docs/ai/architecture.md`
+- REST-API (100 % englische XML-Doku, Versionierung, `PATCH` RFC 7396, Idempotenz, CSP & Anti-XSRF): `docs/ai/rest-api-and-security.md`
+- TDD-Workflow (`xUnit` + `[Fact(DisplayName = "...")]`, `Testcontainers.MsSql`, `bUnit`, `Vitest`, `Playwright`): `docs/ai/testing-tdd.md`
+- Telerik UI for Blazor (`DataSourceRequest`/`ToDataSourceResultAsync`), Layouts, i18n, Themes, TS 6 & SCSS (sprechende Namen!): `docs/ai/frontend-telerik.md`
+- 2-Stufen-DSGVO, `Munin` Temporal-Referenzen & W3C-Tracing an Grafana LGTM: `docs/ai/gdpr-and-observability.md`
+- GitFlow (`<typ>/<ticket-nr>`, deutsche Issues/Commits/PRs gegen `develop`): `docs/ai/git-and-github.md`
