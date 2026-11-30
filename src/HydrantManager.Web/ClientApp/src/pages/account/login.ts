@@ -1,35 +1,54 @@
-import { qs } from '@core/dom';
+import { BasePageController, bootstrapPage, type BasePageControllerOptions } from '@core/ui';
 import { signInWithPasskey } from '@features/auth';
+import { DomNotificationChannel } from '@shared/notifications';
 
-const passkeyButton = qs<HTMLButtonElement>(document, '#hm-passkey-login-btn');
-const statusBanner = qs<HTMLElement>(document, '#hm-passkey-status');
-
-if (passkeyButton) {
-  passkeyButton.addEventListener('click', () => {
-    void handlePasskeyLogin(passkeyButton);
-  });
+export interface AccountLoginPageControllerOptions extends BasePageControllerOptions {
+  navigate?: (url: string) => void;
+  signIn?: (returnUrl?: string, signal?: AbortSignal) => Promise<string>;
 }
 
-async function handlePasskeyLogin(button: HTMLButtonElement): Promise<void> {
-  if (statusBanner) {
-    statusBanner.hidden = true;
-    statusBanner.textContent = '';
+/**
+ * Seiten-Controller fuer /Account/Login (Passkey-Anmeldung & Statusbanner).
+ */
+export class AccountLoginPageController extends BasePageController {
+  private readonly navigate: (url: string) => void;
+  private readonly signIn: (returnUrl?: string, signal?: AbortSignal) => Promise<string>;
+
+  public constructor(options: AccountLoginPageControllerOptions = {}) {
+    super(options);
+    this.navigate = options.navigate ?? ((url) => window.location.assign(url));
+    this.signIn = options.signIn ?? signInWithPasskey;
   }
 
-  button.disabled = true;
-  const originalLabel = button.textContent ?? 'Mit Passkey anmelden';
-  button.textContent = 'Passkey wird geprüft…';
+  protected onMount(): void {
+    const passkeyButton = this.query<HTMLButtonElement>('#hm-passkey-login-btn');
+    const statusBanner = this.query<HTMLElement>('#hm-passkey-status');
 
-  try {
-    const redirectUrl = await signInWithPasskey(button.dataset.returnUrl);
-    window.location.assign(redirectUrl || '/');
-  } catch (error) {
     if (statusBanner) {
-      statusBanner.textContent =
-        error instanceof Error ? error.message : 'Passkey-Anmeldung fehlgeschlagen.';
-      statusBanner.hidden = false;
+      this.setNotificationChannel(new DomNotificationChannel(statusBanner));
     }
-    button.disabled = false;
-    button.textContent = originalLabel;
+
+    if (passkeyButton) {
+      this.on(passkeyButton, 'click', () => {
+        void this.handlePasskeyLogin(passkeyButton);
+      });
+    }
+  }
+
+  private async handlePasskeyLogin(button: HTMLButtonElement): Promise<void> {
+    this.clearNotifications();
+
+    try {
+      await this.runBusy(button, 'Passkey wird geprüft…', async (signal) => {
+        const redirectUrl = await this.signIn(button.dataset.returnUrl, signal);
+        if (!signal.aborted) {
+          this.navigate(redirectUrl || '/');
+        }
+      });
+    } catch (error) {
+      this.handleError(error, 'Passkey-Anmeldung fehlgeschlagen.');
+    }
   }
 }
+
+bootstrapPage(() => new AccountLoginPageController());

@@ -1,1 +1,1 @@
-export { registerServiceWorker } from './registerSw';
+export { registerServiceWorker, type RegisterServiceWorkerOptions } from './registerSw';

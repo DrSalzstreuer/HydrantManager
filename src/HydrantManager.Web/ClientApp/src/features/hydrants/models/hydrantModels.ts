@@ -1,3 +1,5 @@
+import type { MergePatch } from '@core/api';
+
 export type HydrantType = 1 | 2 | 3 | 4;
 export type HydrantStatus = 1 | 2 | 3 | 4;
 
@@ -58,8 +60,15 @@ export interface HydrantBaseSnapshot {
   notes: string | null;
 }
 
+export type CreateHydrantPayload = HydrantBaseSnapshot;
+
 export interface UpdateHydrantPayload extends HydrantBaseSnapshot {
   expectedRowVersion: string;
+  baseSnapshot?: HydrantBaseSnapshot;
+  forceOverwrite?: boolean;
+}
+
+export interface PatchHydrantPayload extends MergePatch<HydrantBaseSnapshot> {
   baseSnapshot?: HydrantBaseSnapshot;
   forceOverwrite?: boolean;
 }
