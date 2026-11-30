@@ -1,0 +1,22 @@
+@page "/admin/hydrants/{HydrantId:guid}/history"
+@attribute [Authorize(Policy = Permissions.Hydrants.Read)]
+
+<PageTitle>Hydranten-Historie – HydrantManager</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
+    <div>
+        <h1 class="hm-card__title" style="margin:0;">Hydranten-Historie</h1>
+        <p class="hm-card__subtitle" style="margin:0.2rem 0 0 0;">Vollständige zeitliche Nachverfolgung aller Änderungen</p>
+    </div>
+    <a class="hm-btn hm-btn--ghost" href="/admin/hydrants">Zurück zum Bestand</a>
+</div>
+
+<HydrantHistoryView HydrantId="@HydrantId" />
+
+@code {
+    /// <summary>
+    /// Die eindeutige ID des angezeigten Hydranten aus der Route.
+    /// </summary>
+    [Parameter]
+    public Guid HydrantId { get; set; }
+}

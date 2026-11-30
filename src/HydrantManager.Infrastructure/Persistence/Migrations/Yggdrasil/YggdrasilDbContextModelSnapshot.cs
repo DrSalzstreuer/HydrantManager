@@ -17,7 +17,7 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129220659_InitialYggdrasil";
+    public override string LastMigrationId => "20261130053924_EnableYggdrasilTemporalTables";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -67,12 +67,33 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.Property<int>("Version")
                     .HasColumnType("int");
 
                 b.HasKey("Id");
 
                 b.ToTable("ChecklistTemplates", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("ChecklistTemplates", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.ChecklistTemplateItem", b =>
@@ -120,11 +141,32 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ChecklistTemplateId");
 
                 b.ToTable("ChecklistTemplateItems", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("ChecklistTemplateItems", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.Hydrant", b =>
@@ -185,6 +227,16 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Location", "HydrantManager.Domain.Entities.Hydrant.Location#GeoLocation", b1 =>
                     {
                         b1.IsRequired();
@@ -206,6 +258,17 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Hydrants", "hydrants");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("Hydrants", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.InspectionAnswer", b =>
@@ -241,6 +304,16 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.Property<string>("Value")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
@@ -250,6 +323,17 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("InspectionReportId");
 
                 b.ToTable("InspectionAnswers", "inspections");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("InspectionAnswers", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.InspectionPhoto", b =>
@@ -300,11 +384,32 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("InspectionReportId");
 
                 b.ToTable("InspectionPhotos", "inspections");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("InspectionPhotos", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.InspectionReport", b =>
@@ -364,6 +469,16 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ChecklistTemplateId");
@@ -371,6 +486,17 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("HydrantId");
 
                 b.ToTable("InspectionReports", "inspections");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("InspectionReports", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.MaintenancePlan", b =>
@@ -420,6 +546,16 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.Property<int>("Year")
                     .HasColumnType("int");
 
@@ -428,6 +564,17 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ChecklistTemplateId");
 
                 b.ToTable("MaintenancePlans", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("MaintenancePlans", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.MaintenanceRoute", b =>
@@ -474,11 +621,32 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("MaintenancePlanId");
 
                 b.ToTable("MaintenanceRoutes", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("MaintenanceRoutes", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.RouteAssignment", b =>
@@ -510,12 +678,33 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("MaintenanceRouteId", "UserId")
                     .IsUnique();
 
                 b.ToTable("RouteAssignments", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("RouteAssignments", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.RouteStop", b =>
@@ -550,6 +739,16 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
 
+                b.Property<DateTime>("ValidFrom")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidFrom");
+
+                b.Property<DateTime>("ValidTo")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("datetime2")
+                    .HasColumnName("ValidTo");
+
                 b.HasKey("Id");
 
                 b.HasIndex("HydrantId");
@@ -558,6 +757,17 @@ partial class YggdrasilDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("RouteStops", "maintenance");
+
+                b.ToTable(tb => tb.IsTemporal(ttb =>
+                        {
+                            ttb.UseHistoryTable("RouteStops", "history");
+                            ttb
+                                .HasPeriodStart("ValidFrom")
+                                .HasColumnName("ValidFrom");
+                            ttb
+                                .HasPeriodEnd("ValidTo")
+                                .HasColumnName("ValidTo");
+                        }));
             });
 
         modelBuilder.Entity("HydrantManager.Domain.Entities.ChecklistTemplateItem", b =>

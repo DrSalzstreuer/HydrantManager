@@ -9,7 +9,10 @@ public sealed class HydrantConfiguration : IEntityTypeConfiguration<Hydrant>
 {
     public void Configure(EntityTypeBuilder<Hydrant> builder)
     {
-        builder.ToTable("Hydrants", DatabaseSchemas.Hydrants);
+        builder.ToTable(
+            "Hydrants",
+            DatabaseSchemas.Hydrants,
+            tb => tb.ConfigureTemporalTable("Hydrants"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Number)

@@ -8,7 +8,10 @@ public sealed class MaintenancePlanConfiguration : IEntityTypeConfiguration<Main
 {
     public void Configure(EntityTypeBuilder<MaintenancePlan> builder)
     {
-        builder.ToTable("MaintenancePlans", DatabaseSchemas.Maintenance);
+        builder.ToTable(
+            "MaintenancePlans",
+            DatabaseSchemas.Maintenance,
+            tb => tb.ConfigureTemporalTable("MaintenancePlans"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();

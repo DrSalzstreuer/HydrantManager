@@ -1,0 +1,220 @@
+@inject IMediator Mediator
+
+<TelerikCard Class="hm-card">
+    <CardHeader>
+        <div class="hm-card__header" style="margin-bottom:0;">
+            <div>
+                <CardTitle Class="hm-card__title">Änderungshistorie</CardTitle>
+                <CardSubTitle Class="hm-card__subtitle">
+                    Zeitliche Versionierung (Yggdrasil.history) – Wer hat wann was geändert
+                </CardSubTitle>
+            </div>
+            <span class="hm-pill hm-pill--brand">Temporal Table</span>
+        </div>
+    </CardHeader>
+    <CardBody>
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="hm-alert hm-alert--warn" style="margin-bottom:1rem;">@_errorMessage</div>
+        }
+
+        <div class="hm-card" style="margin-bottom:1rem; padding:0.9rem 1rem;">
+            <div class="hm-card__header" style="margin-bottom:0.65rem;">
+                <div>
+                    <h2 class="hm-card__title" style="font-size:0.98rem;">Stand zu einem Zeitpunkt prüfen (TemporalAsOf)</h2>
+                    <p class="hm-card__subtitle">Rekonstruiert den Zustand des Hydranten zum gewählten UTC-Zeitpunkt</p>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; align-items:flex-end; flex-wrap:wrap;">
+                <div class="hm-field" style="min-width:240px;">
+                    <label for="hm-temporal-asof-picker">Zeitpunkt (UTC)</label>
+                    <TelerikDateTimePicker Id="hm-temporal-asof-picker"
+                                           @bind-Value="@_pointInTimeUtc"
+                                           Format="dd.MM.yyyy HH:mm:ss"
+                                           Width="250px" />
+                </div>
+
+                <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
+                               Enabled="@(!_isLoadingAsOf)"
+                               OnClick="@LoadSnapshotAtPointInTimeAsync">
+                    @(_isLoadingAsOf ? "Lade..." : "Zeitpunkt prüfen")
+                </TelerikButton>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_asOfErrorMessage))
+            {
+                <div class="hm-alert hm-alert--warn" style="margin-top:0.75rem;">@_asOfErrorMessage</div>
+            }
+
+            @if (_asOfSnapshot is not null)
+            {
+                <div class="hm-alert hm-alert--ok" style="margin-top:0.75rem;">
+                    <strong>Stand am @_lastQueriedPointInTimeUtc?.ToString("dd.MM.yyyy HH:mm:ss") UTC:</strong>
+                    Hydrant @_asOfSnapshot.Number · Status: @_asOfSnapshot.Status · Typ: @_asOfSnapshot.Type ·
+                    Straße: @(_asOfSnapshot.Street ?? "—") · Notizen: @(_asOfSnapshot.Notes ?? "—")
+                </div>
+            }
+        </div>
+
+        <TelerikGrid TItem="HydrantHistoryEntryDto"
+                     OnRead="@OnReadHistoryAsync"
+                     Pageable="true"
+                     PageSize="15"
+                     Sortable="true"
+                     FilterMode="GridFilterMode.FilterRow"
+                     Resizable="true">
+            <DetailTemplate>
+                @{
+                    var entry = context;
+                }
+                <div style="padding:0.5rem 0.75rem;">
+                    <div style="font-weight:600; margin-bottom:0.4rem;">
+                        Feldänderungen (@entry.ChangedFields.Count) · Akteur: @entry.ChangedBy
+                    </div>
+                    @if (entry.ChangedFields.Count == 0)
+                    {
+                        <p class="hm-card__subtitle" style="margin:0;">
+                            @(entry.ChangeKind == HydrantHistoryChangeKind.Created
+                                ? "Initiale Erstellung des Datensatzes."
+                                : "Keine inhaltlichen Feldänderungen gegenüber der Vorgängerversion.")
+                        </p>
+                    }
+                    else
+                    {
+                        <ul style="margin:0; padding-left:1.1rem; display:grid; gap:0.25rem;">
+                            @foreach (var field in entry.ChangedFields)
+                            {
+                                <li>
+                                    <strong>@field.FieldName:</strong>
+                                    <span>@(field.OldValue ?? "—")</span>
+                                    <span> → </span>
+                                    <span>@(field.NewValue ?? "—")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </DetailTemplate>
+            <GridColumns>
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.ChangeKind)" Title="Ereignis" Width="165px">
+                    <Template>
+                        @{
+                            var item = (HydrantHistoryEntryDto)context;
+                        }
+                        <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;">
+                            <span class="hm-pill @(item.ChangeKind == HydrantHistoryChangeKind.Created ? "hm-pill--brand" : "hm-pill--muted")">
+                                @(item.ChangeKind == HydrantHistoryChangeKind.Created ? "Erstellt" : "Geändert")
+                            </span>
+                            @if (item.IsCurrent)
+                            {
+                                <span class="hm-pill hm-pill--online">Aktuell</span>
+                            }
+                        </div>
+                    </Template>
+                </GridColumn>
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.ChangedBy)" Title="Geändert von" Width="165px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.ValidFromUtc)"
+                            Title="Gültig ab (UTC)"
+                            DisplayFormat="{0:dd.MM.yyyy HH:mm:ss}"
+                            Width="180px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.ValidToUtc)" Title="Gültig bis (UTC)" Width="180px">
+                    <Template>
+                        @{
+                            var item = (HydrantHistoryEntryDto)context;
+                        }
+                        @if (item.IsCurrent)
+                        {
+                            <span>Aktuell</span>
+                        }
+                        else
+                        {
+                            <span>@item.ValidToUtc.ToString("dd.MM.yyyy HH:mm:ss")</span>
+                        }
+                    </Template>
+                </GridColumn>
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.ChangesSummary)" Title="Geänderte Werte" Width="280px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.Number)" Title="Nummer" Width="115px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.Status)" Title="Status" Width="150px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.Type)" Title="Typ" Width="135px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.Street)" Title="Straße / Standort" Width="180px" />
+                <GridColumn Field="@nameof(HydrantHistoryEntryDto.Notes)" Title="Notizen" Width="180px" />
+            </GridColumns>
+        </TelerikGrid>
+    </CardBody>
+</TelerikCard>
+
+@code {
+    private Guid _loadedHydrantId;
+    private IReadOnlyList<HydrantHistoryEntryDto> _entries = [];
+    private string? _errorMessage;
+
+    private DateTime? _pointInTimeUtc = DateTime.UtcNow;
+    private DateTime? _lastQueriedPointInTimeUtc;
+    private HydrantDto? _asOfSnapshot;
+    private string? _asOfErrorMessage;
+    private bool _isLoadingAsOf;
+
+    /// <summary>
+    /// Die eindeutige Kennung des Hydranten, dessen zeitliche Historie angezeigt wird.
+    /// </summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid HydrantId { get; set; }
+
+    private async Task OnReadHistoryAsync(GridReadEventArgs args)
+    {
+        if (_loadedHydrantId != HydrantId)
+        {
+            _errorMessage = null;
+            var result = await Mediator.Send(new GetHydrantHistoryQuery(HydrantId));
+            if (result.IsFailure)
+            {
+                _entries = [];
+                _errorMessage = result.Error.Message;
+            }
+            else
+            {
+                _entries = result.Value;
+                _loadedHydrantId = HydrantId;
+            }
+        }
+
+        var dataSourceResult = _entries.ToDataSourceResult(args.Request);
+        args.Data = dataSourceResult.Data;
+        args.Total = dataSourceResult.Total;
+    }
+
+    private async Task LoadSnapshotAtPointInTimeAsync()
+    {
+        if (_pointInTimeUtc is null || _isLoadingAsOf)
+        {
+            return;
+        }
+
+        _isLoadingAsOf = true;
+        _asOfErrorMessage = null;
+        _asOfSnapshot = null;
+
+        try
+        {
+            var utcDateTime = DateTime.SpecifyKind(_pointInTimeUtc.Value, DateTimeKind.Utc);
+            _lastQueriedPointInTimeUtc = utcDateTime;
+
+            var result = await Mediator.Send(
+                new GetHydrantAtPointInTimeQuery(HydrantId, new DateTimeOffset(utcDateTime, TimeSpan.Zero)));
+
+            if (result.IsFailure)
+            {
+                _asOfErrorMessage = result.Error.Message;
+                return;
+            }
+
+            _asOfSnapshot = result.Value;
+        }
+        finally
+        {
+            _isLoadingAsOf = false;
+        }
+    }
+}

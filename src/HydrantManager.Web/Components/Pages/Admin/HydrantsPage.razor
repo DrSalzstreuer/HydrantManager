@@ -27,6 +27,14 @@
             <GridColumn Field="@nameof(HydrantDto.NominalDiameterMm)" Title="DN (mm)" Width="115px" />
             <GridColumn Field="@nameof(HydrantDto.FlowRateLitersPerMin)" Title="Leistung (l/min)" Width="150px" />
             <GridColumn Field="@nameof(HydrantDto.LastInspectedAtUtc)" Title="Letzte Prüfung" DisplayFormat="{0:dd.MM.yyyy HH:mm}" Width="175px" />
+            <GridColumn Title="Aktionen" Width="130px" Filterable="false" Sortable="false">
+                <Template>
+                    @{
+                        var item = (HydrantDto)context;
+                    }
+                    <a class="hm-btn hm-btn--ghost" href="@($"/admin/hydrants/{item.Id}/history")">Historie</a>
+                </Template>
+            </GridColumn>
         </GridColumns>
     </TelerikGrid>
 </div>

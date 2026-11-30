@@ -8,7 +8,10 @@ public sealed class InspectionPhotoConfiguration : IEntityTypeConfiguration<Insp
 {
     public void Configure(EntityTypeBuilder<InspectionPhoto> builder)
     {
-        builder.ToTable("InspectionPhotos", DatabaseSchemas.Inspections);
+        builder.ToTable(
+            "InspectionPhotos",
+            DatabaseSchemas.Inspections,
+            tb => tb.ConfigureTemporalTable("InspectionPhotos"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.StorageKey).HasMaxLength(500).IsRequired();
         builder.Property(x => x.OriginalFileName).HasMaxLength(260).IsRequired();

@@ -8,7 +8,10 @@ public sealed class ChecklistTemplateConfiguration : IEntityTypeConfiguration<Ch
 {
     public void Configure(EntityTypeBuilder<ChecklistTemplate> builder)
     {
-        builder.ToTable("ChecklistTemplates", DatabaseSchemas.Maintenance);
+        builder.ToTable(
+            "ChecklistTemplates",
+            DatabaseSchemas.Maintenance,
+            tb => tb.ConfigureTemporalTable("ChecklistTemplates"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();

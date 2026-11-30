@@ -1,3 +1,5 @@
+using HydrantManager.Application.Common.Models;
+using HydrantManager.Domain.Common;
 using HydrantManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +17,17 @@ public interface IApplicationDbContext
     DbSet<InspectionReport> InspectionReports { get; }
     DbSet<InspectionAnswer> InspectionAnswers { get; }
     DbSet<InspectionPhoto> InspectionPhotos { get; }
+
+    Task<IReadOnlyList<TemporalSnapshot<TEntity>>> GetTemporalHistoryAsync<TEntity>(
+        Guid entityId,
+        CancellationToken cancellationToken = default)
+        where TEntity : Entity;
+
+    Task<TEntity?> GetTemporalAsOfAsync<TEntity>(
+        Guid entityId,
+        DateTime utcPointInTime,
+        CancellationToken cancellationToken = default)
+        where TEntity : Entity;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

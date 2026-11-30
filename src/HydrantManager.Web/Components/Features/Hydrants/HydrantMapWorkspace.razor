@@ -97,6 +97,10 @@
                 </div>
 
                 <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
+                    @if (CurrentUser.HasPermission(Permissions.Hydrants.Read))
+                    {
+                        <a class="hm-btn hm-btn--ghost" href="@($"/admin/hydrants/{_selectedHydrant.Id}/history")">Historie</a>
+                    }
                     <TelerikButton ThemeColor="@ThemeConstants.Button.ThemeColor.Primary"
                                    Enabled="@(!_isSaving && CurrentUser.HasPermission(Permissions.Hydrants.Update))"
                                    OnClick="@(() => SaveChangesAsync(_selectedHydrant.RowVersion, false))">

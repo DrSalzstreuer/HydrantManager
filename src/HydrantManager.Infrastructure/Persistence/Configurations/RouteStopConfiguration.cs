@@ -8,7 +8,10 @@ public sealed class RouteStopConfiguration : IEntityTypeConfiguration<RouteStop>
 {
     public void Configure(EntityTypeBuilder<RouteStop> builder)
     {
-        builder.ToTable("RouteStops", DatabaseSchemas.Maintenance);
+        builder.ToTable(
+            "RouteStops",
+            DatabaseSchemas.Maintenance,
+            tb => tb.ConfigureTemporalTable("RouteStops"));
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => new { x.MaintenanceRouteId, x.HydrantId }).IsUnique();
         builder.Property(x => x.Status).HasConversion<int>().IsRequired();
