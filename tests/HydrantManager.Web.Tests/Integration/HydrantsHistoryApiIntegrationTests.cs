@@ -163,4 +163,62 @@ public sealed partial class HydrantsHistoryApiIntegrationTests(HydrantManagerWeb
         asOfDto.Status.ShouldBe(HydrantStatus.Operational);
         asOfDto.Street.ShouldBe("Initialstraße 1");
     }
+
+    /// <summary>Prüft, ob ein fehlender oder leerer pointInTimeUtc-Parameter bei GET /api/hydrants/{id}/history/as-of 400 BadRequest liefert.</summary>
+    [Fact(DisplayName = "Liefert 400 BadRequest bei fehlendem oder Default-pointInTimeUtc auf TemporalAsOf-Endpunkt")]
+    public async Task GetHistoryAsOfWithoutPointInTimeShouldReturnBadRequest()
+    {
+        var email = $"history-badreq-{Guid.NewGuid():N}@hydrantmanager.local";
+        const string password = "HistoryTest123!";
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FirstName = "Historie",
+                LastName = "Tester",
+                IsActive = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+
+            (await userManager.CreateAsync(user, password)).Succeeded.ShouldBeTrue();
+            (await userManager.AddToRoleAsync(user, SystemRoles.Admin)).Succeeded.ShouldBeTrue();
+        }
+
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true
+        });
+
+        var loginGet = await client.GetAsync("/Account/Login");
+        loginGet.EnsureSuccessStatusCode();
+        var loginHtml = await loginGet.Content.ReadAsStringAsync();
+        var loginTokenMatch = AntiForgeryTokenRegex().Match(loginHtml);
+        loginTokenMatch.Success.ShouldBeTrue();
+
+        using var loginContent = new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("Email", email),
+            new KeyValuePair<string, string>("Password", password),
+            new KeyValuePair<string, string>("__RequestVerificationToken", loginTokenMatch.Groups[1].Value)
+        ]);
+        var loginPost = await client.PostAsync("/Account/Login", loginContent);
+        loginPost.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        var hydrantId = Guid.NewGuid();
+
+        var missingResponse = await client.GetAsync($"/api/hydrants/{hydrantId}/history/as-of");
+        missingResponse.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var missingProblem = await missingResponse.Content.ReadAsStringAsync();
+        missingProblem.ShouldContain("pointInTimeUtc");
+
+        var defaultResponse = await client.GetAsync($"/api/hydrants/{hydrantId}/history/as-of?pointInTimeUtc=0001-01-01T00:00:00Z");
+        defaultResponse.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
 }

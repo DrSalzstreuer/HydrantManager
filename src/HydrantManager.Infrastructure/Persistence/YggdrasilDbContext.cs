@@ -45,6 +45,7 @@ public sealed class YggdrasilDbContext(
             .AsNoTracking()
             .Where(e => e.Id == entityId)
             .OrderByDescending(e => EF.Property<DateTime>(e, "ValidFrom"))
+            .ThenByDescending(e => EF.Property<DateTime>(e, "ValidTo"))
             .Select(e => new
             {
                 Entity = e,

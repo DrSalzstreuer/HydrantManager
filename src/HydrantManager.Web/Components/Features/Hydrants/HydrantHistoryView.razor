@@ -57,7 +57,8 @@
             }
         </div>
 
-        <TelerikGrid TItem="HydrantHistoryEntryDto"
+        <TelerikGrid @ref="_gridRef"
+                     TItem="HydrantHistoryEntryDto"
                      OnRead="@OnReadHistoryAsync"
                      Pageable="true"
                      PageSize="15"
@@ -145,6 +146,9 @@
 </TelerikCard>
 
 @code {
+    private TelerikGrid<HydrantHistoryEntryDto>? _gridRef;
+    private Guid _previousHydrantId;
+    private bool _hasSetParameters;
     private Guid _loadedHydrantId;
     private IReadOnlyList<HydrantHistoryEntryDto> _entries = [];
     private string? _errorMessage;
@@ -161,6 +165,30 @@
     [Parameter]
     [EditorRequired]
     public Guid HydrantId { get; set; }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (!_hasSetParameters)
+        {
+            _hasSetParameters = true;
+            _previousHydrantId = HydrantId;
+            return Task.CompletedTask;
+        }
+
+        if (_previousHydrantId != HydrantId)
+        {
+            _previousHydrantId = HydrantId;
+            _loadedHydrantId = Guid.Empty;
+            _entries = [];
+            _errorMessage = null;
+            _asOfSnapshot = null;
+            _asOfErrorMessage = null;
+            _lastQueriedPointInTimeUtc = null;
+            _gridRef?.Rebind();
+        }
+
+        return Task.CompletedTask;
+    }
 
     private async Task OnReadHistoryAsync(GridReadEventArgs args)
     {
@@ -198,7 +226,12 @@
 
         try
         {
-            var utcDateTime = DateTime.SpecifyKind(_pointInTimeUtc.Value, DateTimeKind.Utc);
+            var utcDateTime = _pointInTimeUtc.Value.Kind switch
+            {
+                DateTimeKind.Utc => _pointInTimeUtc.Value,
+                DateTimeKind.Local => _pointInTimeUtc.Value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(_pointInTimeUtc.Value, DateTimeKind.Utc)
+            };
             _lastQueriedPointInTimeUtc = utcDateTime;
 
             var result = await Mediator.Send(

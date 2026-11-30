@@ -26,6 +26,7 @@ public sealed class GetHydrantHistoryQueryHandler(IApplicationDbContext dbContex
 
         var chronological = snapshots
             .OrderBy(s => s.ValidFromUtc)
+            .ThenBy(s => s.ValidToUtc)
             .ToList();
 
         var entries = new List<HydrantHistoryEntryDto>(chronological.Count);
@@ -43,7 +44,7 @@ public sealed class GetHydrantHistoryQueryHandler(IApplicationDbContext dbContex
                 ? []
                 : ComputeFieldChanges(previous, current);
 
-            var changedBy = current.UpdatedBy ?? current.CreatedBy ?? "system";
+            var changedBy = ResolveActor(current.UpdatedBy, current.CreatedBy);
             var isCurrent = snapshot.ValidToUtc.Year == 9999;
             var summary = BuildSummary(changeKind, changedFields);
 
@@ -143,5 +144,20 @@ public sealed class GetHydrantHistoryQueryHandler(IApplicationDbContext dbContex
         return string.Join(
             ", ",
             changedFields.Select(f => $"{f.FieldName}: {f.OldValue ?? "—"} → {f.NewValue ?? "—"}"));
+    }
+
+    private static string ResolveActor(string? updatedBy, string? createdBy)
+    {
+        if (!string.IsNullOrWhiteSpace(updatedBy))
+        {
+            return updatedBy;
+        }
+
+        if (!string.IsNullOrWhiteSpace(createdBy))
+        {
+            return createdBy;
+        }
+
+        return "system";
     }
 }

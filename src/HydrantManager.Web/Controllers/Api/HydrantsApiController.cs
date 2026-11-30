@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using HydrantManager.Application.Common.Security;
 using HydrantManager.Application.Features.Hydrants.Commands;
 using HydrantManager.Application.Features.Hydrants.Dtos;
@@ -7,6 +8,7 @@ using HydrantManager.Domain.Enums;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace HydrantManager.Web.Controllers.Api;
 
@@ -67,21 +69,24 @@ public sealed class HydrantsApiController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>The hydrant representation valid at the requested UTC timestamp.</returns>
     /// <response code="200">Returns the hydrant snapshot valid at the requested point in time.</response>
-    /// <response code="400">Returned when the provided hydrant identifier is empty.</response>
+    /// <response code="400">Returned when the provided hydrant identifier is empty or the point-in-time timestamp is missing or invalid.</response>
     /// <response code="401">Returned when the caller is not authenticated.</response>
     /// <response code="403">Returned when the caller lacks the required read permission.</response>
     /// <response code="404">Returned when the hydrant did not exist at the specified point in time.</response>
     [HttpGet("{id:guid}/history/as-of")]
     [Authorize(Policy = Permissions.Hydrants.Read)]
     [ProducesResponseType(typeof(HydrantDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Error), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Error), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetHistoryAsOf(
         Guid id,
-        [FromQuery] DateTimeOffset pointInTimeUtc,
+        [FromQuery, BindRequired, Required] DateTimeOffset? pointInTimeUtc,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetHydrantAtPointInTimeQuery(id, pointInTimeUtc), cancellationToken);
+        var result = await mediator.Send(
+            new GetHydrantAtPointInTimeQuery(id, pointInTimeUtc.GetValueOrDefault()),
+            cancellationToken);
         return result.Match(Ok, MapError);
     }
 

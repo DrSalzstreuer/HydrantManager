@@ -202,4 +202,101 @@ public sealed class GetHydrantHistoryQueryHandlerTests
         beforeCreation.IsFailure.ShouldBeTrue();
         beforeCreation.Error.Type.ShouldBe(ErrorType.NotFound);
     }
+
+    /// <summary>Prüft, ob bei identischem ValidFromUtc deterministisch nach ValidToUtc sortiert wird.</summary>
+    [Fact(DisplayName = "Sortiert Versionen mit identischem ValidFromUtc deterministisch über ValidToUtc")]
+    public async Task HandleShouldOrderDeterministicallyByValidToWhenValidFromIsIdentical()
+    {
+        await using var provider = CreateProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TestApplicationDbContext>();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var sameTick = new DateTime(2026, 11, 30, 5, 0, 0, DateTimeKind.Utc);
+        var maxUtc = new DateTime(9999, 12, 31, 23, 59, 59, 999, DateTimeKind.Utc);
+
+        var v0 = CreateSnapshotHydrant(
+            "UH-812", HydrantStatus.Operational, "Altstraße 1", null,
+            52.52m, 13.40m, "creator-1", sameTick);
+        var v1 = CreateSnapshotHydrant(
+            "UH-812", HydrantStatus.MaintenanceRequired, "Neustraße 2", "Geprüft",
+            52.52m, 13.40m, "creator-1", sameTick, "updater-2", sameTick);
+
+        var hydrantId = v0.Id;
+        // Aktive Version (ValidTo = 9999) bewusst zuerst einspeisen, um Tie-Breaker zu erzwingen
+        db.SeedTemporalHistory(
+            hydrantId,
+            new TemporalSnapshot<Hydrant>(v1, sameTick, maxUtc),
+            new TemporalSnapshot<Hydrant>(v0, sameTick, sameTick));
+
+        var result = await mediator.Send(new GetHydrantHistoryQuery(hydrantId));
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Count.ShouldBe(2);
+
+        result.Value[0].ChangeKind.ShouldBe(HydrantHistoryChangeKind.Updated);
+        result.Value[0].IsCurrent.ShouldBeTrue();
+        result.Value[0].Street.ShouldBe("Neustraße 2");
+        result.Value[0].ChangedFields.Select(f => f.FieldName).ShouldBe(["Status", "Street", "Notes"]);
+
+        result.Value[1].ChangeKind.ShouldBe(HydrantHistoryChangeKind.Created);
+        result.Value[1].IsCurrent.ShouldBeFalse();
+        result.Value[1].Street.ShouldBe("Altstraße 1");
+        result.Value[1].ChangedFields.ShouldBeEmpty();
+    }
+
+    /// <summary>Prüft, ob leere oder nur aus Leerzeichen bestehende Akteure sauber auf CreatedBy bzw. system zurückfallen.</summary>
+    [Fact(DisplayName = "Behandelt leere und Whitespace-Akteure als abwesend und fällt auf CreatedBy oder system zurück")]
+    public async Task HandleShouldFallbackWhitespaceActorsToCreatedByOrSystem()
+    {
+        await using var provider = CreateProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TestApplicationDbContext>();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var t0 = new DateTime(2026, 11, 28, 8, 0, 0, DateTimeKind.Utc);
+        var t1 = new DateTime(2026, 11, 29, 8, 0, 0, DateTimeKind.Utc);
+        var t2 = new DateTime(2026, 11, 30, 8, 0, 0, DateTimeKind.Utc);
+        var maxUtc = new DateTime(9999, 12, 31, 23, 59, 59, 999, DateTimeKind.Utc);
+
+        var v0 = CreateSnapshotHydrant(
+            "UH-813", HydrantStatus.Operational, "Straße 1", null,
+            52.52m, 13.40m, "   ", t0);
+        var v1 = CreateSnapshotHydrant(
+            "UH-813", HydrantStatus.MaintenanceRequired, "Straße 2", null,
+            52.52m, 13.40m, "creator-fallback", t0, "", t1);
+        var v2 = CreateSnapshotHydrant(
+            "UH-813", HydrantStatus.Defect, "Straße 3", null,
+            52.52m, 13.40m, "\t", t0, "   ", t2);
+
+        var hydrantId = v0.Id;
+        db.SeedTemporalHistory(
+            hydrantId,
+            new TemporalSnapshot<Hydrant>(v0, t0, t1),
+            new TemporalSnapshot<Hydrant>(v1, t1, t2),
+            new TemporalSnapshot<Hydrant>(v2, t2, maxUtc));
+
+        var result = await mediator.Send(new GetHydrantHistoryQuery(hydrantId));
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Count.ShouldBe(3);
+
+        result.Value[0].ChangedBy.ShouldBe("system");
+        result.Value[1].ChangedBy.ShouldBe("creator-fallback");
+        result.Value[2].ChangedBy.ShouldBe("system");
+    }
+
+    /// <summary>Prüft, ob ein Standardwert für PointInTimeUtc über ValidationBehavior abgelehnt wird.</summary>
+    [Fact(DisplayName = "Lehnt default(DateTimeOffset) bei GetHydrantAtPointInTimeQuery mit Validierungsfehler ab")]
+    public async Task GetHydrantAtPointInTimeShouldReturnValidationFailureWhenPointInTimeIsDefault()
+    {
+        await using var provider = CreateProvider();
+        using var scope = provider.CreateScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        var result = await mediator.Send(new GetHydrantAtPointInTimeQuery(Guid.NewGuid(), default));
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Type.ShouldBe(ErrorType.Validation);
+    }
 }

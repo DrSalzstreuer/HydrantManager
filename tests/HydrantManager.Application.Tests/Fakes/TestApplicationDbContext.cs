@@ -41,6 +41,7 @@ internal sealed class TestApplicationDbContext(DbContextOptions<TestApplicationD
             return rawSnapshots
                 .Cast<TemporalSnapshot<TEntity>>()
                 .OrderByDescending(s => s.ValidFromUtc)
+                .ThenByDescending(s => s.ValidToUtc)
                 .ToList();
         }
 
@@ -77,6 +78,7 @@ internal sealed class TestApplicationDbContext(DbContextOptions<TestApplicationD
                 .Cast<TemporalSnapshot<TEntity>>()
                 .Where(s => s.ValidFromUtc <= normalizedUtc && normalizedUtc < s.ValidToUtc)
                 .OrderByDescending(s => s.ValidFromUtc)
+                .ThenByDescending(s => s.ValidToUtc)
                 .Select(s => s.Entity)
                 .FirstOrDefault();
         }

@@ -12,5 +12,9 @@ public sealed class GetHydrantAtPointInTimeQueryValidator : AbstractValidator<Ge
         RuleFor(x => x.HydrantId)
             .NotEmpty()
             .WithMessage("HydrantId must not be empty.");
+
+        RuleFor(x => x.PointInTimeUtc)
+            .NotEmpty()
+            .WithMessage("PointInTimeUtc must not be empty.");
     }
 }
