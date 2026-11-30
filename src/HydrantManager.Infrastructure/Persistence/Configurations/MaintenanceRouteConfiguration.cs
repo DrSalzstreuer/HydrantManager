@@ -8,7 +8,10 @@ public sealed class MaintenanceRouteConfiguration : IEntityTypeConfiguration<Mai
 {
     public void Configure(EntityTypeBuilder<MaintenanceRoute> builder)
     {
-        builder.ToTable("MaintenanceRoutes", DatabaseSchemas.Maintenance);
+        builder.ToTable(
+            "MaintenanceRoutes",
+            DatabaseSchemas.Maintenance,
+            tb => tb.ConfigureTemporalTable("MaintenanceRoutes"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();

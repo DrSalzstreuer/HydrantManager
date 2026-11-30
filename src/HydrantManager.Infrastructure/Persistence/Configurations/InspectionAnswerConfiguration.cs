@@ -8,7 +8,10 @@ public sealed class InspectionAnswerConfiguration : IEntityTypeConfiguration<Ins
 {
     public void Configure(EntityTypeBuilder<InspectionAnswer> builder)
     {
-        builder.ToTable("InspectionAnswers", DatabaseSchemas.Inspections);
+        builder.ToTable(
+            "InspectionAnswers",
+            DatabaseSchemas.Inspections,
+            tb => tb.ConfigureTemporalTable("InspectionAnswers"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Status).HasConversion<int>().IsRequired();
         builder.Property(x => x.Value).HasMaxLength(500);

@@ -1,4 +1,5 @@
 using HydrantManager.Application.Common.Interfaces;
+using HydrantManager.Application.Common.Models;
 using HydrantManager.Domain.Common;
 using HydrantManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,52 @@ public sealed class YggdrasilDbContext(
                 type.Namespace,
                 "HydrantManager.Infrastructure.Persistence.Configurations",
                 StringComparison.Ordinal));
+    }
+
+    public async Task<IReadOnlyList<TemporalSnapshot<TEntity>>> GetTemporalHistoryAsync<TEntity>(
+        Guid entityId,
+        CancellationToken cancellationToken = default)
+        where TEntity : Entity
+    {
+        var rows = await Set<TEntity>()
+            .TemporalAll()
+            .AsNoTracking()
+            .Where(e => e.Id == entityId)
+            .OrderByDescending(e => EF.Property<DateTime>(e, "ValidFrom"))
+            .ThenByDescending(e => EF.Property<DateTime>(e, "ValidTo"))
+            .Select(e => new
+            {
+                Entity = e,
+                ValidFrom = EF.Property<DateTime>(e, "ValidFrom"),
+                ValidTo = EF.Property<DateTime>(e, "ValidTo")
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(row => new TemporalSnapshot<TEntity>(
+                row.Entity,
+                DateTime.SpecifyKind(row.ValidFrom, DateTimeKind.Utc),
+                DateTime.SpecifyKind(row.ValidTo, DateTimeKind.Utc)))
+            .ToList();
+    }
+
+    public Task<TEntity?> GetTemporalAsOfAsync<TEntity>(
+        Guid entityId,
+        DateTime utcPointInTime,
+        CancellationToken cancellationToken = default)
+        where TEntity : Entity
+    {
+        var normalizedUtc = utcPointInTime.Kind switch
+        {
+            DateTimeKind.Utc => utcPointInTime,
+            DateTimeKind.Local => utcPointInTime.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(utcPointInTime, DateTimeKind.Utc)
+        };
+
+        return Set<TEntity>()
+            .TemporalAsOf(normalizedUtc)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == entityId, cancellationToken);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

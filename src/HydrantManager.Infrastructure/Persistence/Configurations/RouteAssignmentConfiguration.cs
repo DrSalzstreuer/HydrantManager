@@ -8,7 +8,10 @@ public sealed class RouteAssignmentConfiguration : IEntityTypeConfiguration<Rout
 {
     public void Configure(EntityTypeBuilder<RouteAssignment> builder)
     {
-        builder.ToTable("RouteAssignments", DatabaseSchemas.Maintenance);
+        builder.ToTable(
+            "RouteAssignments",
+            DatabaseSchemas.Maintenance,
+            tb => tb.ConfigureTemporalTable("RouteAssignments"));
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => new { x.MaintenanceRouteId, x.UserId }).IsUnique();
         builder.Property(x => x.CreatedBy).HasMaxLength(256);

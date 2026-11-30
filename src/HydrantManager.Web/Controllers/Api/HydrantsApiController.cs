@@ -1,11 +1,14 @@
+using System.ComponentModel.DataAnnotations;
 using HydrantManager.Application.Common.Security;
 using HydrantManager.Application.Features.Hydrants.Commands;
+using HydrantManager.Application.Features.Hydrants.Dtos;
 using HydrantManager.Application.Features.Hydrants.Queries;
 using HydrantManager.Domain.Common;
 using HydrantManager.Domain.Enums;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace HydrantManager.Web.Controllers.Api;
 
@@ -33,6 +36,57 @@ public sealed class HydrantsApiController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetHydrantByIdQuery(id), cancellationToken);
+        return result.Match(Ok, MapError);
+    }
+
+    /// <summary>
+    /// Retrieves the full chronological temporal change history for a hydrant.
+    /// </summary>
+    /// <param name="id">The unique identifier of the hydrant.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The list of temporal history snapshots ordered from newest to oldest.</returns>
+    /// <response code="200">Returns the chronological temporal history entries.</response>
+    /// <response code="400">Returned when the provided hydrant identifier is empty.</response>
+    /// <response code="401">Returned when the caller is not authenticated.</response>
+    /// <response code="403">Returned when the caller lacks the required read permission.</response>
+    /// <response code="404">Returned when no temporal history exists for the specified hydrant.</response>
+    [HttpGet("{id:guid}/history")]
+    [Authorize(Policy = Permissions.Hydrants.Read)]
+    [ProducesResponseType(typeof(IReadOnlyList<HydrantHistoryEntryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Error), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Error), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetHydrantHistoryQuery(id), cancellationToken);
+        return result.Match(Ok, MapError);
+    }
+
+    /// <summary>
+    /// Reconstructs the state of a hydrant as it existed at a specific UTC point in time.
+    /// </summary>
+    /// <param name="id">The unique identifier of the hydrant.</param>
+    /// <param name="pointInTimeUtc">The UTC timestamp at which the temporal snapshot should be evaluated.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The hydrant representation valid at the requested UTC timestamp.</returns>
+    /// <response code="200">Returns the hydrant snapshot valid at the requested point in time.</response>
+    /// <response code="400">Returned when the provided hydrant identifier is empty or the point-in-time timestamp is missing or invalid.</response>
+    /// <response code="401">Returned when the caller is not authenticated.</response>
+    /// <response code="403">Returned when the caller lacks the required read permission.</response>
+    /// <response code="404">Returned when the hydrant did not exist at the specified point in time.</response>
+    [HttpGet("{id:guid}/history/as-of")]
+    [Authorize(Policy = Permissions.Hydrants.Read)]
+    [ProducesResponseType(typeof(HydrantDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Error), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Error), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetHistoryAsOf(
+        Guid id,
+        [FromQuery, BindRequired, Required] DateTimeOffset? pointInTimeUtc,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new GetHydrantAtPointInTimeQuery(id, pointInTimeUtc.GetValueOrDefault()),
+            cancellationToken);
         return result.Match(Ok, MapError);
     }
 
