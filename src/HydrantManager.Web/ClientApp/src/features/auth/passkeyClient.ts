@@ -1,44 +1,10 @@
-import { AxiosError } from 'axios';
-import { httpClient } from '@core/http';
-
-interface ServerErrorBody {
-  error?: string;
-}
-
-interface PasskeyLoginResponse {
-  redirectUrl: string;
-}
-
-interface JsonCredentialDescriptor {
-  id: string;
-  type: PublicKeyCredentialType;
-  transports?: AuthenticatorTransport[];
-}
-
-interface JsonCreationOptions {
-  rp: PublicKeyCredentialRpEntity;
-  user: {
-    id: string;
-    name: string;
-    displayName: string;
-  };
-  challenge: string;
-  pubKeyCredParams: PublicKeyCredentialParameters[];
-  timeout?: number;
-  excludeCredentials?: JsonCredentialDescriptor[];
-  authenticatorSelection?: AuthenticatorSelectionCriteria;
-  attestation?: AttestationConveyancePreference;
-  extensions?: AuthenticationExtensionsClientInputs;
-}
-
-interface JsonRequestOptions {
-  challenge: string;
-  timeout?: number;
-  rpId?: string;
-  allowCredentials?: JsonCredentialDescriptor[];
-  userVerification?: UserVerificationRequirement;
-  extensions?: AuthenticationExtensionsClientInputs;
-}
+import { ApiError } from '@core/http';
+import {
+  authApi,
+  type JsonCreationOptions,
+  type JsonCredentialDescriptor,
+  type JsonRequestOptions
+} from './authApiController';
 
 interface PublicKeyCredentialWithJson {
   parseCreationOptionsFromJSON?: (
@@ -53,8 +19,8 @@ function base64UrlToArrayBuffer(base64Url: string): ArrayBuffer {
 
   const binary = window.atob(normalized);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
   }
   return bytes.buffer;
 }
@@ -62,8 +28,8 @@ function base64UrlToArrayBuffer(base64Url: string): ArrayBuffer {
 function arrayBufferToBase64Url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
+  for (const byteValue of bytes) {
+    binary += String.fromCharCode(byteValue);
   }
   return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -79,9 +45,9 @@ function mapDescriptors(
 }
 
 function toCreationOptions(json: JsonCreationOptions): PublicKeyCredentialCreationOptions {
-  const api = PublicKeyCredential as unknown as PublicKeyCredentialWithJson;
-  if (typeof api.parseCreationOptionsFromJSON === 'function') {
-    return api.parseCreationOptionsFromJSON(json);
+  const credentialApi = PublicKeyCredential as unknown as PublicKeyCredentialWithJson;
+  if (typeof credentialApi.parseCreationOptionsFromJSON === 'function') {
+    return credentialApi.parseCreationOptionsFromJSON(json);
   }
 
   return {
@@ -102,9 +68,9 @@ function toCreationOptions(json: JsonCreationOptions): PublicKeyCredentialCreati
 }
 
 function toRequestOptions(json: JsonRequestOptions): PublicKeyCredentialRequestOptions {
-  const api = PublicKeyCredential as unknown as PublicKeyCredentialWithJson;
-  if (typeof api.parseRequestOptionsFromJSON === 'function') {
-    return api.parseRequestOptionsFromJSON(json);
+  const credentialApi = PublicKeyCredential as unknown as PublicKeyCredentialWithJson;
+  if (typeof credentialApi.parseRequestOptionsFromJSON === 'function') {
+    return credentialApi.parseRequestOptionsFromJSON(json);
   }
 
   return {
@@ -162,11 +128,8 @@ function serializeAssertionCredential(credential: PublicKeyCredential): string {
 }
 
 function extractPasskeyError(error: unknown): string {
-  if (error instanceof AxiosError) {
-    const body = error.response?.data as ServerErrorBody | undefined;
-    if (body?.error) {
-      return body.error;
-    }
+  if (error instanceof ApiError) {
+    return error.message;
   }
 
   if (error instanceof DOMException && error.name === 'NotAllowedError') {
@@ -176,54 +139,54 @@ function extractPasskeyError(error: unknown): string {
   return error instanceof Error ? error.message : 'Passkey-Vorgang fehlgeschlagen.';
 }
 
-export async function signInWithPasskey(returnUrl?: string): Promise<string> {
+export async function signInWithPasskey(returnUrl?: string, signal?: AbortSignal): Promise<string> {
   if (!window.PublicKeyCredential) {
     throw new Error('Dieser Browser unterstützt keine Passkeys (WebAuthn).');
   }
 
   try {
-    const optionsResponse = await httpClient.post<JsonRequestOptions>(
-      '/Account/PasskeyRequestOptions'
-    );
-    const publicKey = toRequestOptions(optionsResponse.data);
-    const credential = await navigator.credentials.get({ publicKey });
+    const options = await authApi.requestPasskeyOptions(signal);
+    const publicKey = toRequestOptions(options);
+    const credential = await navigator.credentials.get({ publicKey, signal });
 
     if (!(credential instanceof PublicKeyCredential)) {
       throw new Error('Kein Passkey ausgewählt.');
     }
 
-    const loginResponse = await httpClient.post<PasskeyLoginResponse>('/Account/PasskeyLogin', {
-      credentialJson: serializeAssertionCredential(credential),
-      returnUrl
-    });
+    const loginResponse = await authApi.loginWithPasskey(
+      serializeAssertionCredential(credential),
+      returnUrl,
+      signal
+    );
 
-    return loginResponse.data.redirectUrl;
+    return loginResponse.redirectUrl;
   } catch (error) {
+    if (error instanceof ApiError && error.isAborted) {
+      throw error;
+    }
     throw new Error(extractPasskeyError(error), { cause: error });
   }
 }
 
-export async function registerPasskey(name: string): Promise<void> {
+export async function registerPasskey(name: string, signal?: AbortSignal): Promise<void> {
   if (!window.PublicKeyCredential) {
     throw new Error('Dieser Browser unterstützt keine Passkeys (WebAuthn).');
   }
 
   try {
-    const optionsResponse = await httpClient.post<JsonCreationOptions>(
-      '/Account/Manage/PasskeyCreationOptions'
-    );
-    const publicKey = toCreationOptions(optionsResponse.data);
-    const credential = await navigator.credentials.create({ publicKey });
+    const options = await authApi.requestPasskeyCreationOptions(signal);
+    const publicKey = toCreationOptions(options);
+    const credential = await navigator.credentials.create({ publicKey, signal });
 
     if (!(credential instanceof PublicKeyCredential)) {
       throw new Error('Passkey-Erstellung wurde abgebrochen.');
     }
 
-    await httpClient.post('/Account/Manage/RegisterPasskey', {
-      credentialJson: serializeAttestationCredential(credential),
-      name
-    });
+    await authApi.registerPasskey(serializeAttestationCredential(credential), name, signal);
   } catch (error) {
+    if (error instanceof ApiError && error.isAborted) {
+      throw error;
+    }
     throw new Error(extractPasskeyError(error), { cause: error });
   }
 }
