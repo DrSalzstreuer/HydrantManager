@@ -8,6 +8,7 @@ import {
   FilterCompositionLogicalOperator,
   FilterOperator,
   ListSortDirection,
+  stripUndefinedFields,
   type DataSourceRequest,
   type DataSourceResult
 } from './index';
@@ -245,5 +246,46 @@ describe('BaseApiController, RFC-7396 PATCH und Telerik DataSource', () => {
     );
     expect(capturedGetQuery).toContain('page=2');
     expect(capturedGetQuery).toContain('pageSize=10');
+  });
+
+  it('vergleicht Date-Zeitstempel und verschachtelte Array-Objekte mit undefined-Keys korrekt', () => {
+    const identicalDatePatch = createMergePatch(
+      { at: new Date('2026-01-01T00:00:00.000Z') },
+      { at: new Date('2026-01-01T00:00:00.000Z') }
+    );
+    expect(identicalDatePatch).toEqual({});
+
+    const changedDate = new Date('2026-01-02T00:00:00.000Z');
+    const changedDatePatch = createMergePatch(
+      { at: new Date('2026-01-01T00:00:00.000Z') },
+      { at: changedDate }
+    );
+    expect(changedDatePatch).toEqual({ at: changedDate });
+
+    const arrayUndefinedPatch = createMergePatch(
+      { items: [{ label: 'A' }] },
+      { items: [{ label: 'A', note: undefined }] as Array<{ label: string; note?: string }> }
+    );
+    expect(arrayUndefinedPatch).toEqual({});
+
+    const arrayNullPatch = createMergePatch(
+      {
+        items: [{ label: 'A', note: undefined }] as Array<{ label: string; note?: string | null }>
+      },
+      { items: [{ label: 'A', note: null }] }
+    );
+    expect(arrayNullPatch).toEqual({ items: [{ label: 'A', note: null }] });
+
+    const cleaned = stripUndefinedFields({
+      list: [
+        { code: 'H-1', note: undefined },
+        { code: 'H-2', deletedAt: null }
+      ]
+    });
+    const cleanedList = cleaned.list as Array<Record<string, unknown>>;
+    expect(cleanedList).toEqual([{ code: 'H-1' }, { code: 'H-2', deletedAt: null }]);
+    expect('note' in cleanedList[0]).toBe(false);
+    expect('deletedAt' in cleanedList[1]).toBe(true);
+    expect(cleanedList[1].deletedAt).toBeNull();
   });
 });

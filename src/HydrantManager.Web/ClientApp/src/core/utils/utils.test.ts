@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatNumber,
   generateUuidV7,
+  getDocumentLocale,
   isNonEmptyString,
   isValidCoordinates,
   isValidEmail,
@@ -80,6 +81,20 @@ describe('Formatierungs- und URL-Hilfsfunktionen', () => {
 
     const appended = buildUrlWithQuery('/api/hydrants?active=1', { page: 2 });
     expect(appended).toBe('/api/hydrants?active=1&page=2');
+  });
+
+  it('normalisiert Unterstrich-Gebietsschemata und faellt bei ungueltigem html-lang sicher auf de-DE zurueck', () => {
+    document.documentElement.lang = 'de_DE';
+    expect(getDocumentLocale()).toBe('de-DE');
+    expect(formatNumber(1234.5, { minimumFractionDigits: 1 })).toContain('1.234,5');
+
+    document.documentElement.lang = 'ungueltig_locale_!!!';
+    expect(getDocumentLocale()).toBe('de-DE');
+    expect(formatNumber(1234.5, { minimumFractionDigits: 1 })).toContain('1.234,5');
+    expect(formatDate(new Date('2026-05-14T10:30:00Z'))).toMatch(/14\.0?5\.2026/);
+
+    expect(formatNumber(10, undefined, 'de_DE')).toBe('10');
+    expect(formatNumber(10, undefined, 'ungueltig!!!')).toBe('10');
   });
 });
 

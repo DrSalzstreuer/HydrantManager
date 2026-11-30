@@ -121,6 +121,20 @@ function toValidationErrors(value: unknown): Record<string, string[]> | undefine
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
+function toFieldConflict(entry: unknown): FieldConflict | undefined {
+  if (!isRecord(entry) || typeof entry.fieldName !== 'string') {
+    return undefined;
+  }
+
+  return {
+    fieldName: entry.fieldName,
+    baseValue: typeof entry.baseValue === 'string' ? entry.baseValue : null,
+    incomingValue: typeof entry.incomingValue === 'string' ? entry.incomingValue : null,
+    currentDatabaseValue:
+      typeof entry.currentDatabaseValue === 'string' ? entry.currentDatabaseValue : null
+  };
+}
+
 function toConcurrencyConflict(value: unknown): ConcurrencyConflict | undefined {
   if (!isRecord(value)) {
     return undefined;
@@ -134,7 +148,20 @@ function toConcurrencyConflict(value: unknown): ConcurrencyConflict | undefined 
     return undefined;
   }
 
-  return value as unknown as ConcurrencyConflict;
+  const conflicts: FieldConflict[] = [];
+  for (const entry of value.conflicts) {
+    const conflict = toFieldConflict(entry);
+    if (!conflict) {
+      return undefined;
+    }
+    conflicts.push(conflict);
+  }
+
+  return {
+    entityId: value.entityId,
+    currentRowVersionBase64: value.currentRowVersionBase64,
+    conflicts
+  };
 }
 
 function classifyHttpStatus(

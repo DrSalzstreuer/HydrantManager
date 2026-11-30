@@ -2,14 +2,33 @@ export type QueryParamPrimitive = string | number | boolean;
 export type QueryParamValue =
   QueryParamPrimitive | readonly QueryParamPrimitive[] | null | undefined;
 
-export function getDocumentLocale(fallback = 'de-DE'): string {
-  if (typeof document !== 'undefined' && document.documentElement?.lang) {
-    const lang = document.documentElement.lang.trim();
-    if (lang.length > 0) {
-      return lang;
-    }
+const DEFAULT_LOCALE = 'de-DE';
+
+function resolveValidLocale(candidate: string | undefined, fallback = DEFAULT_LOCALE): string {
+  const trimmed = candidate?.trim();
+  if (!trimmed) {
+    return fallback;
   }
+
+  const normalized = trimmed.replace(/_/g, '-');
+  try {
+    const canonical = Intl.getCanonicalLocales(normalized)[0];
+    if (canonical && Intl.DateTimeFormat.supportedLocalesOf([canonical]).length > 0) {
+      return canonical;
+    }
+  } catch {
+    return fallback;
+  }
+
   return fallback;
+}
+
+export function getDocumentLocale(fallback = DEFAULT_LOCALE): string {
+  const safeFallback = resolveValidLocale(fallback, DEFAULT_LOCALE);
+  if (typeof document !== 'undefined' && document.documentElement?.lang) {
+    return resolveValidLocale(document.documentElement.lang, safeFallback);
+  }
+  return safeFallback;
 }
 
 function toValidDate(value: Date | string | number | null | undefined): Date | null {
@@ -21,20 +40,25 @@ function toValidDate(value: Date | string | number | null | undefined): Date | n
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+function resolveLocaleArgument(locale?: string): string {
+  const documentLocale = getDocumentLocale();
+  return locale ? resolveValidLocale(locale, documentLocale) : documentLocale;
+}
+
 export function formatDateTime(
   value: Date | string | number | null | undefined,
   options: Intl.DateTimeFormatOptions = {
     dateStyle: 'medium',
     timeStyle: 'short'
   },
-  locale = getDocumentLocale()
+  locale?: string
 ): string {
   const date = toValidDate(value);
   if (!date) {
     return '';
   }
 
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return new Intl.DateTimeFormat(resolveLocaleArgument(locale), options).format(date);
 }
 
 export function formatDate(
@@ -42,26 +66,26 @@ export function formatDate(
   options: Intl.DateTimeFormatOptions = {
     dateStyle: 'medium'
   },
-  locale = getDocumentLocale()
+  locale?: string
 ): string {
   const date = toValidDate(value);
   if (!date) {
     return '';
   }
 
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return new Intl.DateTimeFormat(resolveLocaleArgument(locale), options).format(date);
 }
 
 export function formatNumber(
   value: number | null | undefined,
   options?: Intl.NumberFormatOptions,
-  locale = getDocumentLocale()
+  locale?: string
 ): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return '';
   }
 
-  return new Intl.NumberFormat(locale, options).format(value);
+  return new Intl.NumberFormat(resolveLocaleArgument(locale), options).format(value);
 }
 
 export function buildUrlWithQuery(

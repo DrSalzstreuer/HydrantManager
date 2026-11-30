@@ -127,6 +127,33 @@ function serializeAssertionCredential(credential: PublicKeyCredential): string {
   });
 }
 
+function normalizeAbortOrThrow(error: unknown, signal?: AbortSignal): never {
+  if (error instanceof ApiError && error.isAborted) {
+    throw error;
+  }
+
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    throw error;
+  }
+
+  if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) {
+    throw new ApiError({
+      status: 0,
+      code: 'Request.Aborted',
+      message: 'Die Anfrage wurde abgebrochen.',
+      kind: 'aborted',
+      errorType: 'Aborted',
+      isRetryable: false,
+      isTimeout: false,
+      isAborted: true,
+      isNetworkError: false,
+      cause: error
+    });
+  }
+
+  throw new Error(extractPasskeyError(error), { cause: error });
+}
+
 function extractPasskeyError(error: unknown): string {
   if (error instanceof ApiError) {
     return error.message;
@@ -161,10 +188,7 @@ export async function signInWithPasskey(returnUrl?: string, signal?: AbortSignal
 
     return loginResponse.redirectUrl;
   } catch (error) {
-    if (error instanceof ApiError && error.isAborted) {
-      throw error;
-    }
-    throw new Error(extractPasskeyError(error), { cause: error });
+    normalizeAbortOrThrow(error, signal);
   }
 }
 
@@ -184,9 +208,6 @@ export async function registerPasskey(name: string, signal?: AbortSignal): Promi
 
     await authApi.registerPasskey(serializeAttestationCredential(credential), name, signal);
   } catch (error) {
-    if (error instanceof ApiError && error.isAborted) {
-      throw error;
-    }
-    throw new Error(extractPasskeyError(error), { cause: error });
+    normalizeAbortOrThrow(error, signal);
   }
 }

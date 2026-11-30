@@ -28,18 +28,37 @@ function areValuesEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) {
     return true;
   }
+  if (left instanceof Date || right instanceof Date) {
+    return (
+      left instanceof Date && right instanceof Date && Object.is(left.getTime(), right.getTime())
+    );
+  }
   if (Array.isArray(left) && Array.isArray(right)) {
     return areArraysEqual(left, right);
   }
   if (isPlainRecord(left) && isPlainRecord(right)) {
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    if (leftKeys.length !== rightKeys.length) {
+    const leftDefinedEntries = Object.entries(left).filter(
+      ([, entryValue]) => entryValue !== undefined
+    );
+    const rightDefinedKeys = Object.keys(right).filter((key) => right[key] !== undefined);
+    if (leftDefinedEntries.length !== rightDefinedKeys.length) {
       return false;
     }
-    return leftKeys.every((key) => areValuesEqual(left[key], right[key]));
+    return leftDefinedEntries.every(
+      ([key, entryValue]) => Object.hasOwn(right, key) && areValuesEqual(entryValue, right[key])
+    );
   }
   return false;
+}
+
+function sanitizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeValue(item));
+  }
+  if (isPlainRecord(value)) {
+    return stripUndefinedFields(value);
+  }
+  return value;
 }
 
 /**
@@ -54,11 +73,7 @@ export function stripUndefinedFields<TPatch extends object>(
     if (value === undefined) {
       continue;
     }
-    if (isPlainRecord(value)) {
-      cleaned[key] = stripUndefinedFields(value);
-    } else {
-      cleaned[key] = value;
-    }
+    cleaned[key] = sanitizeValue(value);
   }
 
   return cleaned;
@@ -96,7 +111,7 @@ export function createMergePatch<TTarget extends object>(
     }
 
     if (!areValuesEqual(previousValue, nextValue)) {
-      patch[key] = isPlainRecord(nextValue) ? stripUndefinedFields(nextValue) : nextValue;
+      patch[key] = sanitizeValue(nextValue);
     }
   }
 

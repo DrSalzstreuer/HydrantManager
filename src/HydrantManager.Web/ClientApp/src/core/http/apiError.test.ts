@@ -116,4 +116,54 @@ describe('ApiError und extractApiError', () => {
     expect(networkError.kind).toBe('network');
     expect(networkError.isRetryable).toBe(true);
   });
+
+  it('validiert ConcurrencyDetails-Eintraege und verwirft fehlerhafte Konfliktlisten', () => {
+    const invalidConflictError = ApiError.fromUnknown(
+      createAxiosResponseError(409, {
+        title: 'Konflikt',
+        status: 409,
+        concurrencyDetails: {
+          entityId: 'hyd-1',
+          currentRowVersionBase64: 'RV1',
+          conflicts: [{ fieldName: 42 }]
+        }
+      })
+    );
+
+    expect(invalidConflictError.concurrencyDetails).toBeUndefined();
+    expect(invalidConflictError.kind).toBe('conflict');
+
+    const validConflictError = ApiError.fromUnknown(
+      createAxiosResponseError(409, {
+        title: 'Konflikt',
+        status: 409,
+        concurrencyDetails: {
+          entityId: 'hyd-1',
+          currentRowVersionBase64: 'RV2',
+          conflicts: [
+            {
+              fieldName: 'Street',
+              baseValue: 'Alt',
+              incomingValue: 123,
+              currentDatabaseValue: null
+            }
+          ]
+        }
+      })
+    );
+
+    expect(validConflictError.kind).toBe('concurrency_conflict');
+    expect(validConflictError.concurrencyDetails).toEqual({
+      entityId: 'hyd-1',
+      currentRowVersionBase64: 'RV2',
+      conflicts: [
+        {
+          fieldName: 'Street',
+          baseValue: 'Alt',
+          incomingValue: null,
+          currentDatabaseValue: null
+        }
+      ]
+    });
+  });
 });

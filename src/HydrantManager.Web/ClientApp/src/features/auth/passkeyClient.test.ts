@@ -1,3 +1,4 @@
+import { ApiError } from '@core/http';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -114,5 +115,80 @@ describe('Passkey-Client (WebAuthn)', () => {
 
     await registerPasskey('Arbeits-Laptop');
     expect(capturedName).toBe('Arbeits-Laptop');
+  });
+
+  it('wirft WebAuthn-AbortError bei signInWithPasskey direkt als Abbruch weiter', async () => {
+    vi.stubGlobal('PublicKeyCredential', MockPublicKeyCredential);
+    const abortController = new AbortController();
+
+    Object.defineProperty(navigator, 'credentials', {
+      configurable: true,
+      value: {
+        get: vi.fn(
+          ({ signal }: { signal?: AbortSignal }) =>
+            new Promise((_resolve, reject) => {
+              signal?.addEventListener('abort', () => {
+                reject(new DOMException('The operation was aborted.', 'AbortError'));
+              });
+            })
+        ),
+        create: vi.fn()
+      }
+    });
+
+    mockServer.use(
+      http.post('http://localhost/Account/PasskeyRequestOptions', () =>
+        HttpResponse.json({ challenge: 'AQID', rpId: 'localhost' })
+      )
+    );
+
+    const signInPromise = signInWithPasskey('/', abortController.signal);
+    await vi.waitFor(() => {
+      expect(navigator.credentials.get).toHaveBeenCalledTimes(1);
+    });
+    abortController.abort();
+
+    const caughtError = await signInPromise.catch((error: unknown) => error);
+    expect(ApiError.fromUnknown(caughtError).isAborted).toBe(true);
+  });
+
+  it('wirft WebAuthn-AbortError bei registerPasskey direkt als Abbruch weiter', async () => {
+    vi.stubGlobal('PublicKeyCredential', MockPublicKeyCredential);
+    const abortController = new AbortController();
+
+    Object.defineProperty(navigator, 'credentials', {
+      configurable: true,
+      value: {
+        get: vi.fn(),
+        create: vi.fn(
+          ({ signal }: { signal?: AbortSignal }) =>
+            new Promise((_resolve, reject) => {
+              signal?.addEventListener('abort', () => {
+                reject(new DOMException('The operation was aborted.', 'AbortError'));
+              });
+            })
+        )
+      }
+    });
+
+    mockServer.use(
+      http.post('http://localhost/Account/Manage/PasskeyCreationOptions', () =>
+        HttpResponse.json({
+          rp: { name: 'HydrantManager', id: 'localhost' },
+          user: { id: 'AQID', name: 'admin@hydrantmanager.local', displayName: 'Admin' },
+          challenge: 'AQID',
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }]
+        })
+      )
+    );
+
+    const registerPromise = registerPasskey('Dienstgeraet', abortController.signal);
+    await vi.waitFor(() => {
+      expect(navigator.credentials.create).toHaveBeenCalledTimes(1);
+    });
+    abortController.abort();
+
+    const caughtError = await registerPromise.catch((error: unknown) => error);
+    expect(ApiError.fromUnknown(caughtError).isAborted).toBe(true);
   });
 });

@@ -24,8 +24,6 @@ export class AccountManagePageController extends BasePageController {
   }
 
   protected onMount(): void {
-    void this.renderQrCodes('[data-authenticator-uri]', this.root);
-
     const registerButton = this.query<HTMLButtonElement>('#hm-passkey-register-btn');
     const nameInput = this.query<HTMLInputElement>('#hm-passkey-name');
     const statusBanner = this.query<HTMLElement>('#hm-passkey-register-status');
@@ -34,10 +32,20 @@ export class AccountManagePageController extends BasePageController {
       this.setNotificationChannel(new DomNotificationChannel(statusBanner));
     }
 
+    void this.initializeTotpQrCodes();
+
     if (registerButton) {
       this.on(registerButton, 'click', () => {
         void this.handlePasskeyRegistration(registerButton, nameInput);
       });
+    }
+  }
+
+  private async initializeTotpQrCodes(): Promise<void> {
+    try {
+      await this.renderQrCodes('[data-authenticator-uri]', this.root);
+    } catch (error) {
+      this.handleError(error, 'TOTP-QR-Code konnte nicht gerendert werden.');
     }
   }
 
@@ -50,7 +58,9 @@ export class AccountManagePageController extends BasePageController {
     try {
       await this.runBusy(button, 'Passkey wird erstellt…', async (signal) => {
         await this.register(nameInput?.value ?? '', signal);
-        this.reload();
+        if (!signal.aborted) {
+          this.reload();
+        }
       });
     } catch (error) {
       this.handleError(error, 'Passkey konnte nicht erstellt werden.');

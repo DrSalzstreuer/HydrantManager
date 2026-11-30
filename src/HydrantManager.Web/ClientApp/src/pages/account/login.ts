@@ -41,7 +41,9 @@ export class AccountLoginPageController extends BasePageController {
     try {
       await this.runBusy(button, 'Passkey wird geprüft…', async (signal) => {
         const redirectUrl = await this.signIn(button.dataset.returnUrl, signal);
-        this.navigate(redirectUrl || '/');
+        if (!signal.aborted) {
+          this.navigate(redirectUrl || '/');
+        }
       });
     } catch (error) {
       this.handleError(error, 'Passkey-Anmeldung fehlgeschlagen.');
